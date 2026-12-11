@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -45,6 +46,31 @@ class User extends Authenticatable
     public function assignedRole(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');
+    }
+
+    /**
+     * Organisation this user manages events for (club representatives and
+     * external organisation users only). Added by Module 1 - Event Management.
+     */
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class);
+    }
+
+    /**
+     * Events created by this user. Added by Module 1 - Event Management.
+     */
+    public function createdEvents(): HasMany
+    {
+        return $this->hasMany(Event::class, 'created_by');
+    }
+
+    /**
+     * Club representatives and external organisation users organise events.
+     */
+    public function isOrganiser(): bool
+    {
+        return $this->hasRole(...array_keys(Organisation::memberRoles()));
     }
 
     public function hasRole(string ...$roleNames): bool

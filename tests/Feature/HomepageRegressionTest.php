@@ -7,10 +7,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class HomepageRegressionTest extends TestCase
 {
+    // The homepage reads published events since Phase 2 (Module 1).
+    use RefreshDatabase;
+
     public function test_homepage_keeps_all_editorial_sections(): void
     {
         $this->get(route('home'))
@@ -24,8 +28,8 @@ class HomepageRegressionTest extends TestCase
             ->assertSee('poster-wall-window', false);
     }
 
-    public function test_events_route_still_redirects_to_homepage_events_section(): void
+    public function test_events_route_is_the_public_event_directory(): void
     {
-        $this->get('/events')->assertRedirect('/#events');
+        $this->get('/events')->assertOk()->assertSee('All Events');
     }
 }

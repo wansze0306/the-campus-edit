@@ -141,7 +141,163 @@ Fail response — missing request identifier (HTTP 400):
 }
 ```
 
-## 3. Running the services locally
+### 2.4 Consumption by Module 1 — Event Management
+
+Module 1 calls this API over HTTP through `App\Services\EventManagement\OrganiserVerifier` (which uses `UserServiceClient`):
+
+| When | Check | On `F` / wrong role | On `E` (service unavailable) |
+| --- | --- | --- | --- |
+| An organiser submits an event for approval (`EventWorkflowController@submit`) | Role is `club_representative`, `external_organisation` or `administrator` | Submission refused, event stays Draft | Submission refused with "service unavailable" message |
+| An administrator adds a member to an organisation (`OrganisationController@addMember`) | Role matches the organisation type (club → `club_representative`, external → `external_organisation`) | Member not linked | Member not linked |
+
+## 3. Event Information API
+
+Author: Lee Wan Sze (Module 1 — Event Management)
+
+| Item | Value |
+| --- | --- |
+| Function names | List Events; Get Event Information |
+| HTTP method | `GET` |
+| Endpoint URLs | `/api/v1/events` and `/api/v1/events/{eventID}` |
+| Source module (provider) | Module 1 — Event Management (Lee Wan Sze) |
+| Target modules (consumers) | Module 2 — Event Registration (check that an event exists, is published and open for registration; read capacity and deadline); other modules needing event details |
+| Provider code | `App\Http\Controllers\Api\V1\EventInfoController@index` / `@show`, `App\Http\Resources\EventInfoResource` |
+| Consumer code | `App\Services\Api\EventServiceClient` (`listEvents()`, `getEvent()`, `isOpenForRegistration()`); live check `php artisan services:event-info {eventID?}` |
+
+Visibility rule (State pattern): only events whose state is visible to services are returned — `published` and `cancelled`. Draft, Pending Approval and Rejected events always return `F` 404, so unpublished information never leaves Module 1. Cancelled events are returned so that other modules learn about the cancellation.
+
+### 3.1 Request parameters — `GET /api/v1/events`
+
+| Field | Location | Type | Mandatory | Description |
+| --- | --- | --- | --- | --- |
+| `X-API-KEY` | Header | String | Mandatory | Shared API key |
+| `requestID` / `timestamp` | Query or `X-Request-ID` header | String | One of them mandatory | See section 1.1 |
+| `status` | Query | String (`published`, `cancelled`) | Optional | Default `published` |
+| `category` | Query | String (category slug, e.g. `workshop`) | Optional | Filter by category |
+| `organisationID` | Query | Integer | Optional | Filter by organising organisation |
+| `from` / `to` | Query | String (date) | Optional | Event start date range (`to` must not be before `from`) |
+| `upcoming` | Query | `1` or `0` | Optional | `1` = only events that have not started |
+| `perPage` | Query | Integer 1–50 | Optional | Default 15 |
+| `page` | Query | Integer ≥ 1 | Optional | Default 1 |
+
+### 3.2 Request parameters — `GET /api/v1/events/{eventID}`
+
+| Field | Location | Type | Mandatory | Description |
+| --- | --- | --- | --- | --- |
+| `eventID` | Path | Integer | Mandatory | ID of the event |
+| `X-API-KEY` | Header | String | Mandatory | Shared API key |
+| `requestID` / `timestamp` | Query or `X-Request-ID` header | String | One of them mandatory | See section 1.1 |
+
+### 3.3 Event object (`data` for a single event; each item of `data.events` for the list)
+
+| Field | Type | Mandatory | Description |
+| --- | --- | --- | --- |
+| `eventID` | Integer | Mandatory | Event ID |
+| `title` | String | Mandatory | Event title |
+| `description` | String | Mandatory | Plain-text description (consumers must escape it when displaying) |
+| `status` | String | Mandatory | `published` or `cancelled` |
+| `statusLabel` | String | Mandatory | Display label of the status |
+| `isOpenForRegistration` | Boolean | Mandatory | True when published, not started and the registration deadline has not passed |
+| `category` | Object | Mandatory | `categoryID`, `name`, `slug` |
+| `venue` | Object | Mandatory | `venueID`, `name`, `location`, `capacity` |
+| `organisation` | Object or null | Mandatory | `organisationID`, `name`, `type` (`club` / `external`); null for internal TAR UMT events |
+| `organiserName` | String | Mandatory | Organisation name, or `TAR UMT` |
+| `createdByUserID` | Integer | Mandatory | User who created the event (can be checked with the User Information API) |
+| `capacity` | Integer | Mandatory | Maximum participants |
+| `startAt` / `endAt` | String (ISO 8601, UTC with `Z`) | Mandatory | Event schedule (for example `2027-01-14T03:00:00Z` = 11:00 AM Malaysia Time) |
+| `registrationDeadline` | String (ISO 8601, UTC with `Z`) or null | Mandatory | Null = registration open until the event starts |
+| `bannerUrl` | String or null | Mandatory | Public URL of the banner image |
+| `publishedAt` / `cancelledAt` / `updatedAt` | String (ISO 8601, UTC with `Z`) or null | Mandatory | Lifecycle timestamps |
+
+List responses wrap the events as `data.events` (array) plus `data.pagination` (`currentPage`, `perPage`, `total`, `lastPage`). An empty list is still `S` with the message "No events match the request."
+
+### 3.4 Examples (captured from the API server on port 8001)
+
+Request:
+
+```http
+GET /api/v1/events/4?requestID=1318613b-680b-4b01-8d3b-536a266f6218 HTTP/1.1
+Host: 127.0.0.1:8001
+Accept: application/json
+X-API-KEY: <SERVICE_API_KEY>
+```
+
+Success response (HTTP 200):
+
+```json
+{
+  "status": "S",
+  "timestamp": "2026-12-11T09:58:57+00:00",
+  "requestID": "1318613b-680b-4b01-8d3b-536a266f6218",
+  "message": "Event information retrieved successfully.",
+  "data": {
+    "eventID": 4,
+    "title": "Innovation and Technology Forum",
+    "description": "Explore new perspectives on technology, innovation and the ideas shaping tomorrow.",
+    "status": "published",
+    "statusLabel": "Published",
+    "isOpenForRegistration": true,
+    "category": { "categoryID": 1, "name": "Seminar", "slug": "seminar" },
+    "venue": { "venueID": 4, "name": "Lecture Theatre 1", "location": "Block D, Ground Floor", "capacity": 300 },
+    "organisation": { "organisationID": 2, "name": "Partner University Career Network", "type": "external" },
+    "organiserName": "Partner University Career Network",
+    "createdByUserID": 3,
+    "capacity": 250,
+    "startAt": "2027-01-14T03:00:00Z",
+    "endAt": "2027-01-14T06:00:00Z",
+    "registrationDeadline": "2027-01-12T03:00:00Z",
+    "bannerUrl": null,
+    "publishedAt": "2026-12-11T09:39:17Z",
+    "cancelledAt": null,
+    "updatedAt": "2026-12-11T09:39:17Z"
+  }
+}
+```
+
+Fail response — event not published (Pending Approval) (HTTP 404):
+
+```json
+{
+  "status": "F",
+  "timestamp": "2026-12-11T09:58:57+00:00",
+  "requestID": "cb4701a6-5831-4509-a792-2cc7b0fce386",
+  "message": "Event 5 was not found.",
+  "data": null
+}
+```
+
+List request and response (shortened):
+
+```http
+GET /api/v1/events?requestID=DEMO-EVT-LIST&perPage=2&status=published HTTP/1.1
+```
+
+```json
+{
+  "status": "S",
+  "timestamp": "2026-12-11T09:58:57+00:00",
+  "requestID": "DEMO-EVT-LIST",
+  "message": "Event list retrieved successfully.",
+  "data": {
+    "events": [ { "eventID": 1, "title": "Career Development Workshop", "...": "..." }, { "eventID": 2, "...": "..." } ],
+    "pagination": { "currentPage": 1, "perPage": 2, "total": 4, "lastPage": 2 }
+  }
+}
+```
+
+Fail response — invalid parameters (HTTP 422), e.g. `status=draft`:
+
+```json
+{
+  "status": "F",
+  "timestamp": "2026-12-11T09:58:57+00:00",
+  "requestID": "DEMO-EVT-BAD",
+  "message": "The request parameters are invalid.",
+  "data": { "errors": { "status": ["The selected status is invalid."] } }
+}
+```
+
+## 4. Running the services locally
 
 The web application and the API server are two processes of the same code base. Calling the API on a separate process prevents a web request from waiting on a request to itself (the PHP built-in server handles one request at a time). This works on macOS and Windows.
 
@@ -157,6 +313,8 @@ Consumer check over real HTTP:
 
 ```bash
 php artisan services:user-info 1
+php artisan services:event-info      # upcoming published events
+php artisan services:event-info 4    # one event
 ```
 
 Automated tests: provider tests call the routes directly; consumer tests use `Http::fake()` with `Http::preventStrayRequests()` so no real network call is made.

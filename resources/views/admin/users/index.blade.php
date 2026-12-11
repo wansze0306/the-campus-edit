@@ -55,7 +55,7 @@
                         <td>{{ $user->name }}</td>
                         <td class="td-muted">{{ $user->email }}</td>
                         <td><span class="role-badge role-{{ $user->assignedRole?->name }}">{{ $user->assignedRole?->label }}</span></td>
-                        <td class="td-muted">{{ $user->created_at?->format('d M Y') }}</td>
+                        <td class="td-muted">{{ $user->created_at?->campus()->format('d M Y') }}</td>
                         <td>
                             @can('updateRole', $user)
                                 <form method="POST" action="{{ route('admin.users.role.update', $user) }}" class="inline-form">

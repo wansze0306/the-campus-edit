@@ -95,7 +95,7 @@
         <div class="eyebrow">03 / Participation</div>
         <h2 id="history-heading">Registration history</h2>
         <p class="card-note">
-            Member since {{ $user->created_at?->format('d M Y') }}.
+            Member since {{ $user->created_at?->campus()->format('d M Y') }}.
             Your event registration history will appear here once the Event Registration module is connected.
         </p>
     </section>

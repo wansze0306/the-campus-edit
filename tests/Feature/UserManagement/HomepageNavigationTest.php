@@ -16,7 +16,10 @@ class HomepageNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const EXPLORE_CTA = '<a href="#events" class="nav-action">EXPLORE EVENTS';
+    private function exploreCta(): string
+    {
+        return '<a href="'.route('events.index').'" class="nav-action">EXPLORE EVENTS';
+    }
 
     /**
      * Only the header navigation markup, so links repeated in the hero or
@@ -36,7 +39,7 @@ class HomepageNavigationTest extends TestCase
     private function assertSectionLinks(string $nav): void
     {
         $this->assertStringContainsString('<a href="#discover">Discover</a>', $nav);
-        $this->assertStringContainsString('<a href="#events">Events</a>', $nav);
+        $this->assertStringContainsString('<a href="'.route('events.index').'">Events</a>', $nav);
         $this->assertStringContainsString('<a href="#timeline">Timeline</a>', $nav);
         $this->assertStringContainsString('<a href="#moments">Campus Life</a>', $nav);
     }
@@ -47,7 +50,7 @@ class HomepageNavigationTest extends TestCase
 
         $this->assertSectionLinks($nav);
         $this->assertStringContainsString('<a href="'.route('login').'">Sign In</a>', $nav);
-        $this->assertStringContainsString(self::EXPLORE_CTA, $nav);
+        $this->assertStringContainsString($this->exploreCta(), $nav);
         $this->assertStringNotContainsString('My Profile', $nav);
         $this->assertStringNotContainsString('Log Out', $nav);
         $this->assertStringNotContainsString('User Management', $nav);
@@ -69,7 +72,7 @@ class HomepageNavigationTest extends TestCase
         $this->assertStringContainsString('My Profile', $nav);
         $this->assertStringContainsString('Log Out', $nav);
         $this->assertStringNotContainsString('Sign In', $nav);
-        $this->assertStringNotContainsString(self::EXPLORE_CTA, $nav);
+        $this->assertStringNotContainsString($this->exploreCta(), $nav);
         $this->assertStringNotContainsString('User Management', $nav);
         $this->assertStringNotContainsString(route('admin.users.index'), $nav);
     }
@@ -94,7 +97,7 @@ class HomepageNavigationTest extends TestCase
         $this->assertStringContainsString('My Profile', $nav);
         $this->assertStringContainsString('Log Out', $nav);
         $this->assertStringNotContainsString('Sign In', $nav);
-        $this->assertStringNotContainsString(self::EXPLORE_CTA, $nav);
+        $this->assertStringNotContainsString($this->exploreCta(), $nav);
     }
 
     public function test_hero_explore_events_button_remains_for_signed_in_users(): void

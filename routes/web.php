@@ -1,17 +1,27 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\EventApprovalController;
+use App\Http\Controllers\Admin\EventCategoryController;
+use App\Http\Controllers\Admin\OrganisationController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\Admin\VenueController;
+use App\Http\Controllers\EventManagement\EventController;
+use App\Http\Controllers\EventManagement\EventDashboardController;
+use App\Http\Controllers\EventManagement\EventWorkflowController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Role;
 
-// Main Homepage
-Route::view('/', 'home')->name('home');
+// Main Homepage (published events supplied by Module 1)
+Route::get('/', HomeController::class)->name('home');
 
-// Temporary event index route for the visual prototype
-Route::redirect('/events', '/#events')->name('events.index');
+// Public event directory (Module 1): published events only, no login required
+Route::get('/events', [PublicEventController::class, 'index'])->name('events.index');
+Route::get('/events/{event}', [PublicEventController::class, 'show'])->whereNumber('event')->name('events.show');
 
 
 // =====================================
@@ -75,5 +85,34 @@ Route::middleware(['auth', 'role:'.Role::ADMINISTRATOR])
         Route::get('/users/create', [UserManagementController::class, 'create'])->name('users.create');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}/role', [UserManagementController::class, 'updateRole'])->name('users.role.update');
+
+        // Module 1 - Event Management: reference data and approvals
+        Route::get('/approvals', [EventApprovalController::class, 'index'])->name('approvals.index');
+        Route::resource('categories', EventCategoryController::class)->except('show');
+        Route::resource('venues', VenueController::class)->except('show');
+        Route::resource('organisations', OrganisationController::class);
+        Route::post('/organisations/{organisation}/members', [OrganisationController::class, 'addMember'])->name('organisations.members.store');
+        Route::delete('/organisations/{organisation}/members/{member}', [OrganisationController::class, 'removeMember'])->name('organisations.members.destroy');
+
+    });
+
+
+// =====================================
+// EVENT MANAGEMENT (MODULE 1)
+// =====================================
+
+Route::middleware(['auth', 'role:'.implode(',', [Role::ADMINISTRATOR, Role::CLUB_REPRESENTATIVE, Role::EXTERNAL_ORGANISATION])])
+    ->prefix('manage')
+    ->name('manage.')
+    ->group(function () {
+
+        Route::get('/', EventDashboardController::class)->name('dashboard');
+        Route::resource('events', EventController::class);
+
+        Route::post('/events/{event}/submit', [EventWorkflowController::class, 'submit'])->name('events.submit');
+        Route::post('/events/{event}/publish', [EventWorkflowController::class, 'publish'])->name('events.publish');
+        Route::post('/events/{event}/approve', [EventWorkflowController::class, 'approve'])->name('events.approve');
+        Route::post('/events/{event}/reject', [EventWorkflowController::class, 'reject'])->name('events.reject');
+        Route::post('/events/{event}/cancel', [EventWorkflowController::class, 'cancel'])->name('events.cancel');
 
     });

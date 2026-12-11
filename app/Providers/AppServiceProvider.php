@@ -2,9 +2,22 @@
 
 namespace App\Providers;
 
+use App\Models\Event;
+use App\Models\EventCategory;
+use App\Models\Organisation;
 use App\Models\User;
+use App\Models\Venue;
+use App\Policies\EventCategoryPolicy;
+use App\Policies\EventPolicy;
+use App\Policies\OrganisationPolicy;
 use App\Policies\UserPolicy;
+use App\Policies\VenuePolicy;
+use App\Patterns\EventState\PendingApprovalState;
+use App\Support\CampusTime;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,5 +39,24 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
 
         Gate::policy(User::class, UserPolicy::class);
+
+        // Module 1 - Event Management
+        Gate::policy(Event::class, EventPolicy::class);
+        Gate::policy(EventCategory::class, EventCategoryPolicy::class);
+        Gate::policy(Venue::class, VenuePolicy::class);
+        Gate::policy(Organisation::class, OrganisationPolicy::class);
+
+        // $date->campus() returns the stored UTC value in Malaysia Time for display.
+        $toCampusTime = function () {
+            return CampusTime::local($this);
+        };
+        Carbon::macro('campus', $toCampusTime);
+        CarbonImmutable::macro('campus', $toCampusTime);
+
+        View::composer('events.manage.partials.section-index', function ($view) {
+            $view->with('pendingApprovalCount', auth()->user()?->isAdministrator()
+                ? Event::query()->withStatus(PendingApprovalState::NAME)->count()
+                : 0);
+        });
     }
 }

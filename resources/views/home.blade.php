@@ -131,6 +131,7 @@
         /* Featured Events */
         .events-section { padding: 110px 0; }
         .gallery-controls { display: flex; gap: 9px; }
+        .gallery-view-all { display: flex; justify-content: center; margin-top: 40px; }
         .gallery-button { width: 43px; height: 43px; border: 1px solid #C9C9C3; background: transparent; color: var(--dark-grey); font-size: 19px; transition: all .3s; }
         .gallery-button:hover { background: var(--dark-grey); color: white; }
         .event-gallery { display: flex; gap: 22px; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x mandatory; padding: 5px 2px 24px; scrollbar-width: thin; scrollbar-color: #AAA9A3 transparent; cursor: grab; }
@@ -321,12 +322,15 @@
                 <a href="/" class="logo">THE CAMPUS EDIT.</a>
                 <div class="nav-links">
                     <a href="#discover">Discover</a>
-                    <a href="#events">Events</a>
+                    <a href="{{ route('events.index') }}">Events</a>
                     <a href="#timeline">Timeline</a>
                     <a href="#moments">Campus Life</a>
                 </div>
                 <div class="nav-account">
                     @auth
+                        @can('viewAny', App\Models\Event::class)
+                            <a href="{{ route('manage.dashboard') }}" aria-label="Manage Events"><span class="label-full">Manage Events</span><span class="label-short">Manage</span></a>
+                        @endcan
                         @can('viewAny', App\Models\User::class)
                             <a href="{{ route('admin.users.index') }}" aria-label="User Management"><span class="label-full">User Management</span><span class="label-short">Users</span></a>
                         @endcan
@@ -337,7 +341,7 @@
                         </form>
                     @else
                         <a href="{{ route('login') }}">Sign In</a>
-                        <a href="#events" class="nav-action">EXPLORE EVENTS &nearr;</a>
+                        <a href="{{ route('events.index') }}" class="nav-action">EXPLORE EVENTS &nearr;</a>
                     @endauth
                 </div>
             </nav>
@@ -354,7 +358,7 @@
                 <h1>More than<br>just <em>campus</em><br>life.</h1>
                 <p class="hero-description">Discover new experiences, connect with people and explore everything happening around your university campus.</p>
                 <div class="hero-actions">
-                    <a href="#events" class="hero-primary">EXPLORE EVENTS <span>&nearr;</span></a>
+                    <a href="{{ route('events.index') }}" class="hero-primary">EXPLORE EVENTS <span>&nearr;</span></a>
                     <a href="#moments" class="hero-secondary">OUR CAMPUS STORY</a>
                 </div>
                 <div class="hero-note"><span class="hero-note-dot"></span><span>YOUR CAMPUS. YOUR EXPERIENCE.</span></div>
@@ -364,46 +368,46 @@
                 <div class="poster-wall-index">VISUAL COLLECTION / 001</div>
                 <div class="poster-wall-window" id="poster-wall">
                     <div class="poster-track" id="poster-track">
+                        @php
+                            // The seven original poster designs. Published events fill the slots;
+                            // the artwork, taglines and headlines are the editorial design itself.
+                            $posterSlots = [
+                                ['type' => 'photo', 'image' => 'https://images.unsplash.com/photo-1523580494863-6f3031224c94', 'alt' => 'University students participating in campus activities', 'label' => 'CAMPUS', 'kicker' => 'DISCOVER YOUR WORLD', 'tagline' => 'Ideas in motion.'],
+                                ['type' => 'graphic', 'style' => 'lavender', 'label' => 'CREATIVE', 'decoration' => '&#10022;', 'kicker' => 'MAKE SOMETHING', 'headline' => 'New<br>Ideas<br>Only.', 'bottom' => 'CREATE / CONNECT / GROW'],
+                                ['type' => 'photo', 'image' => 'https://images.unsplash.com/photo-1511578314322-379afb476865', 'alt' => 'People attending a creative event', 'label' => 'CULTURE', 'kicker' => 'BE PART OF IT', 'tagline' => 'Together we grow.'],
+                                ['type' => 'graphic', 'style' => 'coral', 'label' => 'FESTIVAL', 'decoration' => '&#9711;', 'kicker' => 'CELEBRATE LIFE', 'headline' => 'Make<br>Your<br>Moment.', 'bottom' => 'CAMPUS FESTIVAL'],
+                                ['type' => 'photo', 'image' => 'https://images.unsplash.com/photo-1540575467063-178a50c2df87', 'alt' => 'Audience attending a seminar', 'label' => 'LEARNING', 'kicker' => 'EXPLORE NEW PERSPECTIVES', 'tagline' => 'Think beyond.'],
+                                ['type' => 'graphic', 'style' => 'sage', 'label' => 'EXPERIENCE', 'decoration' => '&#10022;', 'kicker' => 'YOUR NEXT CHAPTER', 'headline' => 'Move.<br>Meet.<br>Make.', 'bottom' => 'THE CAMPUS EDIT'],
+                                ['type' => 'graphic', 'style' => 'yellow', 'label' => 'IDEAS', 'decoration' => '&#10022;', 'kicker' => 'BE CURIOUS', 'headline' => 'Think<br>Different.', 'bottom' => 'LEARN SOMETHING NEW'],
+                            ];
+                            $posterEvents ??= collect();
+                        @endphp
                         <div class="poster-set" id="poster-set">
-                            <article class="poster-card poster-photo poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview Career Development Workshop" data-title="Career Development Workshop" data-category="Workshop" data-date="28 Nov 2026" data-time="10:00 AM" data-venue="Main Campus" data-description="Explore career pathways, build professional confidence and discover practical ways to prepare for your future." data-image="https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=900">
-                                <img src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=700" alt="University students participating in campus activities" draggable="false">
-                                <span class="poster-label">CAMPUS / 001</span>
-                                <div class="poster-caption"><span>DISCOVER YOUR WORLD</span><h3>Ideas in motion.</h3></div>
+                            @foreach ($posterSlots as $index => $slot)
+                                @php
+                                    $poster = $posterEvents[$index] ?? null;
+                                    // An event banner turns a graphic slot into a photo poster.
+                                    $isPhoto = $slot['type'] === 'photo' || ! empty($poster['banner']);
+                                    $artwork = $poster['banner'] ?? (isset($slot['image']) ? $slot['image'].'?w=700' : null);
+                                    $label = $poster
+                                        ? strtoupper($poster['category']).' / '.$poster['day'].' '.$poster['month']
+                                        : $slot['label'].' / '.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT);
+                                    $kicker = $poster ? strtoupper($poster['title']) : $slot['kicker'];
+                                @endphp
+                                @if ($isPhoto)
+                            <article @class(['poster-card', 'poster-photo', 'poster-trigger' => $poster]) @if ($poster) role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview {{ $poster['title'] }}" data-title="{{ $poster['title'] }}" data-category="{{ $poster['category'] }}" data-date="{{ $poster['date'] }}" data-time="{{ $poster['time'] }}" data-venue="{{ $poster['venue'] }}" data-description="{{ $poster['description'] }}" data-image="{{ $poster['banner'] ?? $slot['image'].'?w=900' }}" @endif>
+                                <img src="{{ $artwork }}" alt="{{ $poster ? $poster['title'] : $slot['alt'] }}" draggable="false">
+                                <span class="poster-label">{{ $label }}</span>
+                                <div class="poster-caption"><span>{{ $kicker }}</span><h3>{{ $slot['tagline'] ?? strip_tags(str_replace('<br>', ' ', $slot['headline'])) }}</h3></div>
                             </article>
-
-                            <article class="poster-card poster-graphic poster-lavender poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview The Creative Week" data-title="The Creative Week" data-category="Creative" data-date="02 Dec 2026" data-time="2:00 PM" data-venue="Student Centre" data-description="A celebration of creativity, imagination and student expression through interactive campus experiences." data-style="lavender">
-                                <span class="poster-label">CREATIVE / 002</span><div class="graphic-decoration">&#10022;</div>
-                                <div class="graphic-content"><span>MAKE SOMETHING</span><h3>New<br>Ideas<br>Only.</h3></div>
-                                <span class="poster-bottom">CREATE / CONNECT / GROW</span>
+                                @else
+                            <article @class(['poster-card', 'poster-graphic', 'poster-'.$slot['style'], 'poster-trigger' => $poster]) @if ($poster) role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview {{ $poster['title'] }}" data-title="{{ $poster['title'] }}" data-category="{{ $poster['category'] }}" data-date="{{ $poster['date'] }}" data-time="{{ $poster['time'] }}" data-venue="{{ $poster['venue'] }}" data-description="{{ $poster['description'] }}" data-style="{{ $slot['style'] }}" @endif>
+                                <span class="poster-label">{{ $label }}</span><div class="graphic-decoration">{!! $slot['decoration'] !!}</div>
+                                <div class="graphic-content"><span>{{ $kicker }}</span><h3>{!! $slot['headline'] !!}</h3></div>
+                                <span class="poster-bottom">{{ $poster ? strtoupper($poster['date']).' / '.$poster['time'] : $slot['bottom'] }}</span>
                             </article>
-
-                            <article class="poster-card poster-photo poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview Campus Creative Festival" data-title="Campus Creative Festival" data-category="Festival" data-date="05 Dec 2026" data-time="9:00 AM" data-venue="University Hall" data-description="Discover student creativity, connect with the campus community and enjoy a day of shared experiences." data-image="https://images.unsplash.com/photo-1511578314322-379afb476865?w=900">
-                                <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?w=700" alt="People attending a creative event" draggable="false">
-                                <span class="poster-label">CULTURE / 003</span><div class="poster-caption"><span>BE PART OF IT</span><h3>Together we grow.</h3></div>
-                            </article>
-
-                            <article class="poster-card poster-graphic poster-coral poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview Campus Culture Night" data-title="Campus Culture Night" data-category="Festival" data-date="06 Dec 2026" data-time="6:30 PM" data-venue="Main Hall" data-description="Celebrate campus culture, creativity and the connections that make university life memorable." data-style="coral">
-                                <span class="poster-label">FESTIVAL / 004</span><div class="graphic-decoration">&#9711;</div>
-                                <div class="graphic-content"><span>CELEBRATE LIFE</span><h3>Make<br>Your<br>Moment.</h3></div>
-                                <span class="poster-bottom">CAMPUS FESTIVAL</span>
-                            </article>
-
-                            <article class="poster-card poster-photo poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview Innovation and Technology Forum" data-title="Innovation &amp; Technology Forum" data-category="Seminar" data-date="09 Dec 2026" data-time="11:00 AM" data-venue="Lecture Hall" data-description="Explore new perspectives on technology, innovation and the ideas shaping tomorrow." data-image="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=900">
-                                <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=700" alt="Audience attending a seminar" draggable="false">
-                                <span class="poster-label">LEARNING / 005</span><div class="poster-caption"><span>EXPLORE NEW PERSPECTIVES</span><h3>Think beyond.</h3></div>
-                            </article>
-
-                            <article class="poster-card poster-graphic poster-sage poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview Student Experience Day" data-title="Student Experience Day" data-category="Campus Life" data-date="12 Dec 2026" data-time="9:00 AM" data-venue="Campus Grounds" data-description="Discover new interests, meet fellow students and explore opportunities across campus." data-style="sage">
-                                <span class="poster-label">EXPERIENCE / 006</span><div class="graphic-decoration">&#10022;</div>
-                                <div class="graphic-content"><span>YOUR NEXT CHAPTER</span><h3>Move.<br>Meet.<br>Make.</h3></div>
-                                <span class="poster-bottom">THE CAMPUS EDIT</span>
-                            </article>
-
-                            <article class="poster-card poster-graphic poster-yellow poster-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview Ideas Lab Creative Challenge" data-title="Ideas Lab: Creative Challenge" data-category="Competition" data-date="15 Dec 2026" data-time="1:00 PM" data-venue="Innovation Hub" data-description="Put your ideas into action, challenge your creativity and explore new possibilities." data-style="yellow">
-                                <span class="poster-label">IDEAS / 007</span><div class="graphic-decoration">&#10022;</div>
-                                <div class="graphic-content"><span>BE CURIOUS</span><h3>Think<br>Different.</h3></div>
-                                <span class="poster-bottom">LEARN SOMETHING NEW</span>
-                            </article>
+                                @endif
+                            @endforeach
                         </div>
                         <!-- JavaScript creates the identical second set for a seamless loop. -->
                     </div>
@@ -445,7 +449,24 @@
                 </div>
             </div>
 
+            @php
+                $galleryEvents ??= collect();
+                $timelineEvents ??= collect();
+                $timelineFilters ??= collect();
+            @endphp
             <div class="event-gallery" id="event-gallery">
+                @if ($galleryEvents->isNotEmpty())
+                {{-- Published events from Event Management (Module 1), in the original card design --}}
+                @foreach ($galleryEvents as $item)
+                <article class="event-card">
+                    <div class="event-visual event-preview-trigger" role="button" tabindex="0" aria-label="Preview {{ $item['title'] }}" data-title="{{ $item['title'] }}" data-category="{{ $item['category'] }}" data-date="{{ $item['date'] }}" data-time="{{ $item['time'] }}" data-venue="{{ $item['venue'] }}" data-description="{{ $item['description'] }}" data-image="{{ $item['image'] }}">
+                        <img src="{{ $item['thumbnail'] }}" alt="{{ $item['title'] }}" loading="lazy">
+                        <span class="event-card-number">{{ $item['number'] }} / {{ strtoupper($item['category']) }}</span><h3>{{ $item['tagline'] }}</h3>
+                    </div>
+                    <div class="event-info"><div class="event-info-top"><span>{{ strtoupper($item['category']) }}</span><span>{{ $item['day'] }} {{ $item['month'] }}</span></div><h4>{{ $item['title'] }}</h4><p>{{ $item['time'] }} - {{ $item['venue'] }}</p><a href="{{ $item['url'] }}" class="event-link">VIEW EVENT &nearr;</a></div>
+                </article>
+                @endforeach
+                @else
                 <article class="event-card">
                     <div class="event-visual event-preview-trigger" role="button" tabindex="0" aria-label="Preview Career Development Workshop" data-title="Career Development Workshop" data-category="Workshop" data-date="28 Nov 2026" data-time="10:00 AM" data-venue="Main Campus" data-description="Explore career pathways, build professional confidence and discover practical ways to prepare for your future." data-image="https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=900">
                         <img src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=800" alt="University workshop" loading="lazy">
@@ -477,10 +498,12 @@
                     </div>
                     <div class="event-info"><div class="event-info-top"><span>SEMINAR</span><span>09 DEC</span></div><h4>Innovation &amp; Technology Forum</h4><p>11:00 AM - Lecture Hall</p><a href="#events" class="event-link">PREVIEW EVENT &nearr;</a></div>
                 </article>
+                @endif
             </div>
 
             <div class="gallery-progress"><div class="gallery-progress-bar" id="gallery-progress-bar"></div></div>
             <div class="gallery-footer"><span>THE CAMPUS EDIT / EVENT COLLECTION</span><span>SCROLL TO EXPLORE &rarr;</span></div>
+            <div class="gallery-view-all"><a href="{{ route('events.index') }}" class="hero-primary">VIEW ALL EVENTS <span>&nearr;</span></a></div>
         </section>
 
         <!-- Interactive Timeline -->
@@ -492,15 +515,27 @@
                     <p>Keep up with the latest activities, events and experiences happening around campus.</p>
                     <div class="timeline-filters">
                         <button class="filter-button active" type="button" data-filter="all">ALL EVENTS</button>
+                        @if ($timelineEvents->isNotEmpty())
+                        @foreach ($timelineFilters as $slug => $name)
+                        <button class="filter-button" type="button" data-filter="{{ $slug }}">{{ strtoupper($name) }}</button>
+                        @endforeach
+                        @else
                         <button class="filter-button" type="button" data-filter="workshop">WORKSHOP</button>
                         <button class="filter-button" type="button" data-filter="festival">FESTIVAL</button>
+                        @endif
                     </div>
                 </div>
                 <div class="timeline-list">
-                    <article class="timeline-item" data-category="workshop"><div class="timeline-date">28<small>NOV</small></div><div class="timeline-details"><h3>Career Development Workshop</h3><p>10:00 AM - Main Campus</p></div><span class="timeline-status">OPEN</span></article>
-                    <article class="timeline-item" data-category="festival"><div class="timeline-date">02<small>DEC</small></div><div class="timeline-details"><h3>The Creative Week</h3><p>2:00 PM - Student Centre</p></div><span class="timeline-status">OPEN</span></article>
-                    <article class="timeline-item" data-category="festival"><div class="timeline-date">05<small>DEC</small></div><div class="timeline-details"><h3>Campus Creative Festival</h3><p>9:00 AM - University Hall</p></div><span class="timeline-status">OPEN</span></article>
-                    <article class="timeline-item" data-category="workshop"><div class="timeline-date">09<small>DEC</small></div><div class="timeline-details"><h3>Innovation &amp; Technology Forum</h3><p>11:00 AM - Lecture Hall</p></div><span class="timeline-status">OPEN</span></article>
+                    @if ($timelineEvents->isNotEmpty())
+                    @foreach ($timelineEvents as $item)
+                    <article class="timeline-item" data-category="{{ $item['categorySlug'] }}"><div class="timeline-date">{{ $item['day'] }}<small>{{ $item['month'] }}</small></div><div class="timeline-details"><h3>{{ $item['title'] }}</h3><p>{{ $item['time'] }} - {{ $item['venue'] }}</p></div><span class="timeline-status">UPCOMING</span></article>
+                    @endforeach
+                    @else
+                    <article class="timeline-item" data-category="workshop"><div class="timeline-date">28<small>NOV</small></div><div class="timeline-details"><h3>Career Development Workshop</h3><p>10:00 AM - Main Campus</p></div><span class="timeline-status">UPCOMING</span></article>
+                    <article class="timeline-item" data-category="festival"><div class="timeline-date">02<small>DEC</small></div><div class="timeline-details"><h3>The Creative Week</h3><p>2:00 PM - Student Centre</p></div><span class="timeline-status">UPCOMING</span></article>
+                    <article class="timeline-item" data-category="festival"><div class="timeline-date">05<small>DEC</small></div><div class="timeline-details"><h3>Campus Creative Festival</h3><p>9:00 AM - University Hall</p></div><span class="timeline-status">UPCOMING</span></article>
+                    <article class="timeline-item" data-category="workshop"><div class="timeline-date">09<small>DEC</small></div><div class="timeline-details"><h3>Innovation &amp; Technology Forum</h3><p>11:00 AM - Lecture Hall</p></div><span class="timeline-status">UPCOMING</span></article>
+                    @endif
                 </div>
             </div>
         </section>
@@ -525,7 +560,7 @@
                 <div class="eyebrow" style="color:#C4C3BC;">THE CAMPUS EDIT / YOUR STORY</div>
                 <h2>Your next chapter<br><em>starts here.</em></h2>
                 <p>Find an event. Meet new people. Discover new interests and create experiences worth remembering.</p>
-                <a href="#events" class="closing-button">EXPLORE CAMPUS EVENTS &nearr;</a>
+                <a href="{{ route('events.index') }}" class="closing-button">EXPLORE CAMPUS EVENTS &nearr;</a>
             </div>
         </section>
     </main>
@@ -537,7 +572,7 @@
                 <p>Campus Event Management and Registration System<br>Tunku Abdul Rahman University of Management and Technology</p>
                 <p style="margin-top:10px;">&copy; 2026 THE CAMPUS EDIT. All rights reserved.</p>
             </div>
-            <div class="footer-links"><a href="#discover">Discover</a><a href="#events">Events</a><a href="#timeline">Timeline</a><a href="#moments">Campus Life</a></div>
+            <div class="footer-links"><a href="#discover">Discover</a><a href="{{ route('events.index') }}">Events</a><a href="#timeline">Timeline</a><a href="#moments">Campus Life</a></div>
         </div>
     </footer>
 
@@ -571,10 +606,10 @@
                 </div>
 
                 <div class="spotlight-actions">
-                    <a href="#events" class="spotlight-primary" id="spotlight-explore">EXPLORE MORE EVENTS &nearr;</a>
+                    <a href="{{ route('events.index') }}" class="spotlight-primary" id="spotlight-explore">EXPLORE MORE EVENTS &nearr;</a>
                     <button type="button" class="spotlight-secondary" data-close-spotlight>BACK TO POSTERS</button>
                 </div>
-                <p class="spotlight-note">Sample event preview. Real event information will be loaded from the database.</p>
+                <p class="spotlight-note">Event details are subject to change. Please check with the organiser before attending.</p>
             </div>
         </section>
     </div>
