@@ -3,6 +3,10 @@
 
 @section('title', 'My Profile')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/registrations.css') }}">
+@endpush
+
 @section('content')
 
     <div class="page-heading">
@@ -94,10 +98,31 @@
     <section class="card" style="margin-top: 24px;" aria-labelledby="history-heading">
         <div class="eyebrow">03 / Participation</div>
         <h2 id="history-heading">Registration history</h2>
-        <p class="card-note">
-            Member since {{ $user->created_at?->campus()->format('d M Y') }}.
-            Your event registration history will appear here once the Event Registration module is connected.
-        </p>
+        <p class="card-note">Member since {{ $user->created_at?->campus()->format('d M Y') }}.</p>
+
+        {{-- Registration history added by Module 2 - Event Registration (Gan Li Hui), from the Registration History API. --}}
+        @if ($registrationHistory === null)
+            <p class="card-note">Event registration is available to student accounts.</p>
+        @elseif (! $registrationHistory->isSuccess())
+            <p class="card-note">Your registration history is temporarily unavailable. Please try again later.</p>
+        @elseif (empty($registrationHistory->data['registrations']))
+            <p class="card-note">You have not registered for any events yet. <a href="{{ route('events.index') }}" class="text-link">EXPLORE EVENTS</a></p>
+        @else
+            <ul class="profile-registrations">
+                @foreach ($registrationHistory->data['registrations'] as $item)
+                    <li>
+                        <strong>{{ $item['event']['title'] ?? 'Event' }}</strong>
+                        <span>
+                            {{ isset($item['event']['startAt']) ? \Carbon\CarbonImmutable::parse($item['event']['startAt'])->campus()->format('d M Y, g:i A') : '' }}
+                            · {{ $item['status'] === 'registered' ? 'Registered' : 'Cancelled' }}
+                            · {{ $item['registrationCode'] }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+            <p class="card-note">All times are in {{ \App\Support\CampusTime::LABEL }}.</p>
+            <a href="{{ route('registrations.index') }}" class="text-link">VIEW ALL MY REGISTRATIONS &nearr;</a>
+        @endif
     </section>
 
 @endsection

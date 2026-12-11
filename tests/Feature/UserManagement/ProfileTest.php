@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -25,6 +26,11 @@ class ProfileTest extends TestCase
     public function test_student_can_view_profile(): void
     {
         $user = User::factory()->create(['name' => 'Aisha Tan']);
+        // Registration history panel (added by Module 2) calls the Registration History API.
+        Http::fake(['campus-api.test/api/v1/users/*/registrations*' => Http::response([
+            'status' => 'S', 'timestamp' => now()->toIso8601String(), 'requestID' => 'T',
+            'message' => 'This user has no registrations.', 'data' => ['userID' => $user->id, 'registrations' => []],
+        ])]);
 
         $this->actingAs($user)
             ->get(route('profile.edit'))

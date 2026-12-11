@@ -90,7 +90,121 @@ Last updated: 11 December 2026
 
 ## Phase 3 — Event Registration (Module 2, Gan Li Hui)
 
-- [ ] Not started
+### Database (incremental migration only)
+
+- [x] Backup before any change: `storage/app/private/backups/pre-phase3-20261211_235000.sql`
+- [x] `registrations` table (`2026_12_12_100000_create_registrations_table`): unique `registration_code`, `event_id`, `user_id`, `status` (`registered` / `cancelled`), `registered_at`, `cancelled_at`, `cancellation_reason`, `cancelled_by`, timestamps
+- [x] All date columns are `DATETIME` holding UTC values, displayed in Malaysia Time with `->campus()`; the MySQL connection time zone is not changed
+- [x] One active registration per student and event: `active_marker` (true while active, NULL when cancelled) with unique key `registrations_one_active_per_user (event_id, user_id, active_marker)`; cancelled history is kept and re-registration works
+- [x] Existing records unchanged (users 5, roles 4, organisations 2, events 10, approvals 13); `DemoRegistrationSeeder` (additive, safe to re-run) registers the demo student for two upcoming events
+
+### Functions
+
+- [x] Register (students only; guests sign in first and return to the event page), confirmation page, cancel before the event starts (seat released immediately), registration history (upcoming / past / cancelled)
+- [x] Participant list for the owning organisation and administrators, with status filter and pagination (`/manage/events/{event}/participants`)
+- [x] Live OPEN / FULL / CLOSED / PAST badges on All Events cards and the event page panel ("X of Y seats left"), calculated from the event row and active registrations (`App\Support\RegistrationAvailability`)
+- [x] Registration QR code (`bacon/bacon-qr-code`, inline SVG) encoding only the public check URL `/registrations/verify/TCE-XXXX-XXXX-XXXX`; the check page shows event, date, venue, initials, code and status only (no name, email, ID or role), is throttled and `noindex`. Attendance check-in is Phase 4
+
+### Design pattern — Chain of Responsibility (`app/Patterns/RegistrationChain`)
+
+```mermaid
+classDiagram
+    class RegistrationHandler {
+        <<interface>>
+        +setNext(RegistrationHandler next) RegistrationHandler
+        +handle(RegistrationRequest request) RegistrationDecision
+    }
+    class AbstractRegistrationHandler {
+        <<abstract>>
+        -RegistrationHandler next
+        +handle(RegistrationRequest request) RegistrationDecision
+        #check(RegistrationRequest request) RegistrationDecision
+    }
+    class PublishedEventHandler
+    class DeadlineHandler
+    class DuplicateHandler
+    class CapacityHandler
+    class RegistrationChainBuilder {
+        +build() RegistrationHandler
+    }
+    class RegistrationService {
+        +register(User user, int eventId) RegistrationOutcome
+        +cancel(Registration registration, User actor, string reason) RegistrationOutcome
+    }
+    RegistrationHandler <|.. AbstractRegistrationHandler
+    AbstractRegistrationHandler <|-- PublishedEventHandler
+    AbstractRegistrationHandler <|-- DeadlineHandler
+    AbstractRegistrationHandler <|-- DuplicateHandler
+    AbstractRegistrationHandler <|-- CapacityHandler
+    AbstractRegistrationHandler o--> RegistrationHandler : next
+    RegistrationChainBuilder ..> PublishedEventHandler : links
+    RegistrationService --> RegistrationChainBuilder
+```
+
+- [x] Order: Published → Deadline (also refuses once the event has started) → Duplicate → Capacity; the first failing handler stops the chain with an English message
+
+### Secure coding
+
+- [x] Race conditions: User and Event API calls finish before the transaction; inside `DB::transaction()` the event row is locked with `lockForUpdate()` and the chain decides on the locked row (the API snapshot is never trusted for capacity, deadline or status); the unique key is the final safeguard
+- [x] Authorisation on the server (`RegistrationPolicy`): other students' registrations return 404 (no IDOR), participant lists only for the owning organisation or administrators; all writes are POST with CSRF tokens; registration throttled (10 per minute)
+- [x] CSRF verified with Laravel's unit-test bypass turned off (`CsrfProtectionTest`) and on the live server with curl (missing or forged token → 419)
+
+### Web services
+
+- [x] Provides: Registration Information API `GET /api/v1/events/{eventID}/registrations` and Registration History API `GET /api/v1/users/{userID}/registrations` (IFA sections 5 and 6, no names or emails)
+- [x] Consumes over real HTTP: User Information API (student check) and Event Information API (event exists and is visible); Module 4 profile page consumes the Registration History API through `RegistrationServiceClient`
+- [x] Live checks: `php artisan services:registration-info {eventID}` and `--user={userID}`
+
+### Tests
+
+- [x] SQLite suite (`php artisan test`): 330 passing — 48 User Management + 136 Event Management + 42 Web Services (11 new) + 100 Event Registration + 4 others (full list in `docs/TEST_INVENTORY.md`). Every test blocks real network calls (`Http::preventStrayRequests()` in `tests/TestCase.php`)
+- [x] MySQL suite (`php vendor/bin/phpunit -c phpunit.mysql.xml`, database `campus_event_system_testing` only; a guard refuses any other database, including `campus_event_system`): 5 passing, repeated 3 times
+  - Test A: 10 worker processes race for 1 seat → 1 success, 9 "fully booked", 1 active row
+  - Test B: the same student submits twice at once → 1 success, 1 "already registered", 1 active row
+  - Schema check (DATETIME columns, unique key), `FOR UPDATE` lock on the event row, UTC storage with Malaysia Time display
+
+### Final acceptance audit (12 Dec 2026)
+
+- [x] Homepage header: plain "My Registrations" link for signed-in students only, using the existing link style (no redesign); guests, organisers and administrators do not see it (`HomepageRegistrationLinkTest`)
+- [x] Two registration lists with different purposes, both covered by tests:
+
+  | Page | Purpose | Order |
+  | --- | --- | --- |
+  | My Registrations (`/my/registrations`, Module 2) | Full personal calendar | Upcoming: event date, soonest first. Past: event date, most recent first. Cancelled: cancellation time, most recent first |
+  | Profile (`/profile`, Module 4) | Short "recent activity" summary from the Registration History API (5 items) | Registration time, most recent first, with a link to My Registrations |
+
+- [x] Composer audit recorded in `docs/security/COMPOSER_AUDIT.md`: 40 advisories in 7 pre-existing packages (2 high, 31 medium, 7 low); none in the Phase 3 packages; no upgrade performed (team decision)
+- [x] Phase 1–3 regression: 312 SQLite tests (328 after Phase 3.1) and 5 MySQL tests passing; live pages respond (public pages 200, protected pages redirect guests to login); all four APIs answer `S` over real HTTP and refuse calls without the API key (401)
+- [x] Backup verified (`pre-phase3-20261211_235000.sql`, 30,315 bytes, complete dump, 15 tables, taken before the registrations table existed); main database unchanged apart from registrations created through the application; `campus_event_system_testing` holds no fixture rows after the MySQL suite; the worker guard refuses `campus_event_system` (exit code 3)
+- [x] English-only scan: no Chinese, Japanese or Korean characters in the repository content
+
+### Phase 3.1 — Registration experience
+
+UX layer only: `RegistrationService`, the four Chain of Responsibility handlers, `DB::transaction()` + `lockForUpdate()`, the unique key, QR generation, the APIs and the database schema are unchanged.
+
+- [x] Step flow: Event details → Review → Confirmed (progress indicator on each step)
+  - REGISTER NOW on the event page is a link to the review page `GET /events/{event}/register`; opening it never creates a record or calls a web service
+  - Review page: banner, event name, category, date and time, venue, organisation, registration deadline, seats left, the student's name and email from the signed-in account (not re-entered), registration policy, required checkbox "I confirm that the information above is correct.", CONFIRM REGISTRATION and BACK TO EVENT
+  - Only the confirmation `POST /events/{event}/registrations` (with the checkbox, `StoreRegistrationRequest`) creates the registration; every rule is checked again by the chain inside the transaction
+- [x] Success page `GET /my/registrations/{registration}/confirmed`: Registration Successful, event, reference, registration time and event schedule in Malaysia Time, venue, status, QR code, VIEW MY REGISTRATIONS, BACK TO EVENT, DOWNLOAD CONFIRMATION
+- [x] Download confirmation `GET /my/registrations/{registration}/download`: owner only (others get 404), active registrations only, self-contained HTML file (inline styles and QR, no scripts or external files; restrictive Content-Security-Policy, `no-store`)
+- [x] My Registrations: Upcoming / Past / Cancelled cards with banner, event name, category, date and time, venue, reference, status badge, VIEW CONFIRMATION, VIEW QR CODE and CANCEL REGISTRATION (only while the event has not started)
+- [x] Cancellation confirmation `GET /my/registrations/{registration}/cancel` (reads only): event, date, venue, reference, consequences (QR no longer valid, seat released immediately, re-registration only if seats remain, cancellation kept in history), optional reason, KEEP MY REGISTRATION and CONFIRM CANCELLATION; the `POST` cancels only when sent by the confirm button (`confirm_cancellation`)
+- [x] Server-calculated actions (`App\Support\RegistrationAction`) on the event page panel and All Events cards: REGISTER NOW, VIEW MY REGISTRATION, FULLY BOOKED, REGISTRATION CLOSED, EVENT STARTED, PAST EVENT, REGISTRATION CANCELLED (with REGISTER AGAIN while seats remain). The directory gets them through a view composer with one query per page, so the Module 1 controller is unchanged
+- [x] Editorial design continued in `public/css/registrations.css` (coral primary action, serif headings, generous spacing, responsive at 960 / 860 / 560 px)
+- [x] Tests: `RegistrationFlowTest` (17 tests) covers review without records, guest redirect, account details, explicit confirmation, success page, QR and download safety, My Registrations sections, VIEW MY REGISTRATION, full events, every action state, cancellation confirmation, keeping a registration, capacity release and preserved history; existing tests updated to send the explicit confirmations
+- [x] Results: 328 SQLite tests and 5 MySQL tests passing; no migrations, seeders or scripted writes against the main database
+
+### Phase 3.1 — Final acceptance review
+
+- [x] Public QR page `GET /registrations/verify/{code}`: shows event, date, venue, participant initials, code, status and registration date only; no full name, email, user ID, role or student ID (the `users` table has no student ID column). Checked live against every registration in the main database, without printing personal data
+- [x] QR URLs use the random 12-character code (`random_int`, about 60 bits, strict route pattern; sequential IDs and malformed codes return 404), `throttle:30,1` (31st request in a minute returns 429, verified live and by test) and `noindex, nofollow` as both header and meta tag
+- [x] Download confirmation: owner only (others 404), guests redirected to login, cancelled registrations 404
+- [x] Test count reconciled (308 → 312 → 328 → 330) in `docs/TEST_INVENTORY.md`; 2 tests added to `RegistrationQrTest` (rate limit; guest and cancelled download)
+- [x] View-only browser walkthrough of 26 pages (guest, student, administrator) at 1440 px and 390 px: no horizontal overflow, no failed requests, every internal link resolves, every event, deadline and registration time matches the database converted to Malaysia Time
+- [x] Fixes from the walkthrough: staff no longer see "Only student accounts can register for events." twice on the event page; the Profile registration panel states that times are in Malaysia Time; the homepage spotlight image no longer starts with an empty `src` (removed a console image error)
+- [ ] Noted for the owning modules (not changed): the homepage, `/manage`, `/manage/events` and `/admin/approvals` show correct Malaysia times but no time zone label
+- [x] Results: 330 SQLite tests and 5 MySQL tests passing
 
 ## Phase 4 — Attendance Management (Module 3, Lee Wen Bin)
 

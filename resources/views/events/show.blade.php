@@ -64,6 +64,9 @@
                     <div><dt>Capacity</dt><dd>{{ number_format($event->capacity) }} participants</dd></div>
                 </dl>
                 <p class="event-public-tz">All times are in {{ \App\Support\CampusTime::LABEL }}.</p>
+
+                {{-- Registration panel added by Module 2 - Event Registration (Gan Li Hui). --}}
+                @include('registrations.partials.event-panel', ['event' => $event])
             </aside>
         </div>
 

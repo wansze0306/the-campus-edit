@@ -66,6 +66,19 @@ class User extends Authenticatable
     }
 
     /**
+     * Event registrations of this user. Added by Module 2 - Event Registration (Gan Li Hui).
+     */
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->hasRole(Role::STUDENT);
+    }
+
+    /**
      * Club representatives and external organisation users organise events.
      */
     public function isOrganiser(): bool

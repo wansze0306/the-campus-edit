@@ -334,6 +334,10 @@
                         @can('viewAny', App\Models\User::class)
                             <a href="{{ route('admin.users.index') }}" aria-label="User Management"><span class="label-full">User Management</span><span class="label-short">Users</span></a>
                         @endcan
+                        {{-- Students only; added by Module 2 - Event Registration (Gan Li Hui). --}}
+                        @can('viewAny', App\Models\Registration::class)
+                            <a href="{{ route('registrations.index') }}" aria-label="My Registrations"><span class="label-full">My Registrations</span><span class="label-short">Registrations</span></a>
+                        @endcan
                         <a href="{{ route('profile.edit') }}" aria-label="My Profile"><span class="label-full">My Profile</span><span class="label-short">Profile</span></a>
                         <form method="POST" action="{{ route('logout') }}" class="nav-logout">
                             @csrf
@@ -583,7 +587,7 @@
             <button class="spotlight-close" type="button" aria-label="Close preview" data-close-spotlight>&times;</button>
 
             <div class="spotlight-art" id="spotlight-art">
-                <img id="spotlight-image" src="" alt="" hidden>
+                <img id="spotlight-image" alt="" hidden>
                 <div class="spotlight-art-graphic" id="spotlight-art-graphic" hidden>
                     <span>THE CAMPUS EDIT / FEATURED</span>
                     <strong id="spotlight-graphic-title">Event Title</strong>

@@ -108,11 +108,14 @@ class PublicEventController extends Controller
     /**
      * Published events with only the public columns of their relations, so
      * organisation contact details and approval history are never loaded.
+     * The active registration count (added by Module 2 - Event Registration)
+     * feeds the live OPEN / FULL / CLOSED / PAST badges without extra queries.
      */
     private function publishedEvents()
     {
         return Event::query()
             ->published()
-            ->with(['category:id,name,slug', 'venue:id,name,location', 'organisation:id,name']);
+            ->with(['category:id,name,slug', 'venue:id,name,location', 'organisation:id,name'])
+            ->withCount(['registrations as active_registrations_count' => fn ($query) => $query->active()]);
     }
 }

@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             DemoUserSeeder::class,
             EventReferenceDataSeeder::class,
             DemoEventSeeder::class,
+            DemoRegistrationSeeder::class,
         ]);
     }
 }

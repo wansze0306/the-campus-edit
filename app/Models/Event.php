@@ -95,6 +95,32 @@ class Event extends Model
         return $this->hasMany(EventApproval::class)->latest('created_at')->latest('id');
     }
 
+    /**
+     * Registrations for this event. Added by Module 2 - Event Registration (Gan Li Hui).
+     */
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
+
+    /**
+     * Active (not cancelled) registrations. Added by Module 2 - Event Registration.
+     */
+    public function activeRegistrations(): HasMany
+    {
+        return $this->registrations()->where('status', Registration::STATUS_REGISTERED);
+    }
+
+    /**
+     * Seats left: capacity minus active registrations. Added by Module 2 - Event Registration.
+     */
+    public function remainingSeats(): int
+    {
+        $taken = $this->active_registrations_count ?? $this->activeRegistrations()->count();
+
+        return max(0, $this->capacity - (int) $taken);
+    }
+
     // ---------------------------------------------------------------
     // State pattern
     // ---------------------------------------------------------------

@@ -102,8 +102,9 @@
                         <div class="directory-card-media">
                             <img src="{{ EventArtwork::imageFor($event, $loop->first ? 1400 : 900) }}" alt="" loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}">
                             <span class="directory-card-date"><strong>{{ $start->format('d') }}</strong>{{ strtoupper($start->format('M')) }}</span>
-                            @if ($isPast)
-                                <span class="directory-card-flag">PAST EVENT</span>
+                            {{-- Live availability added by Module 2 - Event Registration (Gan Li Hui). --}}
+                            @if ($availability = \App\Support\RegistrationAvailability::for($event))
+                                <span class="directory-card-flag is-{{ $availability->status }}">{{ $availability->label() }}</span>
                             @endif
                         </div>
                         <div class="directory-card-body">
@@ -116,7 +117,13 @@
                                 <div><dt>When</dt><dd>{{ $start->format('D, d M Y') }} · {{ $start->format('g:i A') }} – {{ $end->format('g:i A') }}</dd></div>
                                 <div><dt>Where</dt><dd>{{ $event->venue->name }}</dd></div>
                             </dl>
-                            <span class="directory-card-more">VIEW EVENT &nearr;</span>
+                            {{-- Registration action added by Module 2 - Event Registration (Gan Li Hui). --}}
+                            @php($action = $registrationActions[$event->id] ?? null)
+                            @if ($action && $action->state !== \App\Support\RegistrationAction::STUDENTS_ONLY)
+                                <span class="directory-card-more directory-card-action is-{{ $action->state }}">{{ $action->label() }}@if ($action->isActionable()) &nearr;@endif</span>
+                            @else
+                                <span class="directory-card-more">VIEW EVENT &nearr;</span>
+                            @endif
                         </div>
                     </a>
                 </article>

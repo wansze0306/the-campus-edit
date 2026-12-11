@@ -183,7 +183,7 @@ class PublicEventsTest extends TestCase
         $this->get(route('events.index', ['when' => 'all']))
             ->assertOk()
             ->assertSeeInOrder(['Sooner Event', 'Later Event', 'Finished Event'])
-            ->assertSee('PAST EVENT');
+            ->assertSee('<span class="directory-card-flag is-past">PAST</span>', false);
     }
 
     public function test_pagination_works_and_keeps_filters(): void
@@ -324,15 +324,15 @@ class PublicEventsTest extends TestCase
             ->assertSee('<dt>Registration closes</dt><dd>09 Jan 2027, 10:00 AM</dd>', false);
     }
 
-    public function test_directory_and_homepage_show_no_registration_availability_flags(): void
+    public function test_directory_shows_live_availability_and_homepage_timeline_stays_neutral(): void
     {
         $this->published(['title' => 'Deadline Forum']);
 
+        // Availability is calculated from real registrations (Phase 3).
         $this->get(route('events.index'))
             ->assertOk()
             ->assertSee('Deadline Forum')
-            ->assertDontSee('directory-card-flag is-open', false)
-            ->assertDontSee('>OPEN<', false);
+            ->assertSee('<span class="directory-card-flag is-open">OPEN</span>', false);
 
         $this->get(route('home'))
             ->assertOk()

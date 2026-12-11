@@ -37,6 +37,10 @@
                 <div class="fact"><span>Capacity</span><strong>{{ $event->capacity }} participants</strong></div>
                 <div class="fact"><span>Organiser</span><strong>{{ $event->organiserName() }}</strong></div>
                 <div class="fact"><span>Registration closes (MYT)</span><strong>{{ $event->registration_deadline?->campus()->format('d M Y, g:i A') ?? 'When the event starts' }}</strong></div>
+                {{-- Participant count and list link added by Module 2 - Event Registration (Gan Li Hui). --}}
+                @can('viewParticipants', [App\Models\Registration::class, $event])
+                    <div class="fact"><span>Registered</span><strong>{{ $event->activeRegistrations()->count() }} / {{ $event->capacity }} · <a href="{{ route('manage.events.participants', $event) }}">VIEW PARTICIPANTS</a></strong></div>
+                @endcan
             </div>
         </div>
     </article>

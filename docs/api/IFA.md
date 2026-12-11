@@ -315,6 +315,155 @@ Consumer check over real HTTP:
 php artisan services:user-info 1
 php artisan services:event-info      # upcoming published events
 php artisan services:event-info 4    # one event
+php artisan services:registration-info 4         # registrations of event 4
+php artisan services:registration-info --user=3  # registration history of user 3
 ```
 
 Automated tests: provider tests call the routes directly; consumer tests use `Http::fake()` with `Http::preventStrayRequests()` so no real network call is made.
+
+## 5. Registration Information API
+
+Author: Gan Li Hui (Module 2 — Event Registration)
+
+| Item | Value |
+| --- | --- |
+| Function name | Get Event Registrations |
+| HTTP method | `GET` |
+| Endpoint URL | `/api/v1/events/{eventID}/registrations` |
+| Source module (provider) | Module 2 — Event Registration (Gan Li Hui) |
+| Target modules (consumers) | Module 3 — Attendance (list of registered participants to check in); Module 1 — Event Management (seat usage) |
+| Provider code | `App\Http\Controllers\Api\V1\RegistrationInfoController@index`, `App\Http\Resources\RegistrationInfoResource` |
+| Consumer code | `App\Services\Api\RegistrationServiceClient::getEventRegistrations()`; live check `php artisan services:registration-info {eventID}` |
+
+Visibility rule: same as the Event Information API — only `published` and `cancelled` events are answered; other events return `F` 404. Privacy rule: no names or email addresses are returned. Consumers that need contact details call the User Information API with `userID`.
+
+### 5.1 Request parameters
+
+| Field | Location | Type | Mandatory | Description |
+| --- | --- | --- | --- | --- |
+| `eventID` | Path | Integer | Mandatory | ID of the event |
+| `X-API-KEY` | Header | String | Mandatory | Shared API key |
+| `requestID` / `timestamp` | Query or `X-Request-ID` header | String | One of them mandatory | See section 1.1 |
+| `status` | Query | String (`registered`, `cancelled`) | Optional | Filter by registration status; default all |
+| `perPage` | Query | Integer 1–100 | Optional | Default 50 |
+| `page` | Query | Integer ≥ 1 | Optional | Default 1 |
+
+### 5.2 Response `data` fields (when `status` = `S`)
+
+| Field | Type | Mandatory | Description |
+| --- | --- | --- | --- |
+| `event.eventID` | Integer | Mandatory | Event ID |
+| `event.title` | String | Mandatory | Event title |
+| `event.status` | String | Mandatory | `published` or `cancelled` |
+| `event.capacity` | Integer | Mandatory | Seats offered |
+| `event.registeredCount` | Integer | Mandatory | Active (not cancelled) registrations |
+| `event.remainingSeats` | Integer | Mandatory | `capacity - registeredCount`, never below 0 |
+| `registrations[]` | Array | Mandatory | Registration objects (section 5.3), oldest first |
+| `pagination` | Object | Mandatory | `currentPage`, `perPage`, `total`, `lastPage` |
+
+### 5.3 Registration object (also used by section 6)
+
+| Field | Type | Mandatory | Description |
+| --- | --- | --- | --- |
+| `registrationID` | Integer | Mandatory | Registration ID |
+| `registrationCode` | String | Mandatory | Public code `TCE-XXXX-XXXX-XXXX` (not a credential) |
+| `eventID` | Integer | Mandatory | Event ID |
+| `userID` | Integer | Mandatory | Registered user ID |
+| `status` | String | Mandatory | `registered` or `cancelled` |
+| `registeredAt` | String (ISO 8601, UTC `Z`) | Mandatory | Time of registration |
+| `cancelledAt` | String (ISO 8601, UTC `Z`) | Optional | Time of cancellation; `null` when active |
+| `event` | Object | Optional | Only in section 6: `eventID`, `title`, `status`, `startAt`, `endAt`, `venueName` |
+
+### 5.4 Examples
+
+Request:
+
+```http
+GET /api/v1/events/4/registrations?requestID=DEMO-REG-001&status=registered HTTP/1.1
+X-API-KEY: <shared key>
+Accept: application/json
+```
+
+Success response (HTTP 200):
+
+```json
+{
+  "status": "S",
+  "timestamp": "2026-12-11T10:00:00+00:00",
+  "requestID": "DEMO-REG-001",
+  "message": "Registration information retrieved successfully.",
+  "data": {
+    "event": { "eventID": 4, "title": "Career Development Workshop", "status": "published", "capacity": 80, "registeredCount": 1, "remainingSeats": 79 },
+    "registrations": [
+      { "registrationID": 1, "registrationCode": "TCE-7KQM-3XPA-9HRT", "eventID": 4, "userID": 3, "status": "registered", "registeredAt": "2026-12-11T09:30:00Z", "cancelledAt": null }
+    ],
+    "pagination": { "currentPage": 1, "perPage": 50, "total": 1, "lastPage": 1 }
+  }
+}
+```
+
+Fail response (HTTP 404, unknown or unpublished event):
+
+```json
+{
+  "status": "F",
+  "timestamp": "2026-12-11T10:00:00+00:00",
+  "requestID": "DEMO-REG-404",
+  "message": "Event 999 was not found.",
+  "data": null
+}
+```
+
+## 6. Registration History API
+
+Author: Gan Li Hui (Module 2 — Event Registration)
+
+| Item | Value |
+| --- | --- |
+| Function name | Get User Registration History |
+| HTTP method | `GET` |
+| Endpoint URL | `/api/v1/users/{userID}/registrations` |
+| Source module (provider) | Module 2 — Event Registration (Gan Li Hui) |
+| Target modules (consumers) | Module 4 — User Management (registration history panel on the profile page); Module 3 — Attendance |
+| Provider code | `App\Http\Controllers\Api\V1\RegistrationHistoryController@index`, `App\Http\Resources\RegistrationInfoResource` |
+| Consumer code | `App\Services\Api\RegistrationServiceClient::getUserRegistrations()`, used by `ProfileController@edit`; live check `php artisan services:registration-info --user={userID}` |
+
+### 6.1 Request parameters
+
+| Field | Location | Type | Mandatory | Description |
+| --- | --- | --- | --- | --- |
+| `userID` | Path | Integer | Mandatory | ID of the user |
+| `X-API-KEY` | Header | String | Mandatory | Shared API key |
+| `requestID` / `timestamp` | Query or `X-Request-ID` header | String | One of them mandatory | See section 1.1 |
+| `status` | Query | String (`registered`, `cancelled`) | Optional | Filter by registration status |
+| `limit` | Query | Integer 1–100 | Optional | Default 50; newest registrations first |
+
+### 6.2 Response `data` fields (when `status` = `S`)
+
+| Field | Type | Mandatory | Description |
+| --- | --- | --- | --- |
+| `userID` | Integer | Mandatory | User ID from the path |
+| `registrations[]` | Array | Mandatory | Registration objects (section 5.3) including the `event` summary; empty array when the user has none |
+
+### 6.3 Example
+
+```json
+{
+  "status": "S",
+  "timestamp": "2026-12-11T10:00:00+00:00",
+  "requestID": "DEMO-HIS-001",
+  "message": "Registration history retrieved successfully.",
+  "data": {
+    "userID": 3,
+    "registrations": [
+      {
+        "registrationID": 1, "registrationCode": "TCE-7KQM-3XPA-9HRT", "eventID": 4, "userID": 3,
+        "status": "registered", "registeredAt": "2026-12-11T09:30:00Z", "cancelledAt": null,
+        "event": { "eventID": 4, "title": "Career Development Workshop", "status": "published", "startAt": "2027-01-10T02:00:00Z", "endAt": "2027-01-10T05:00:00Z", "venueName": "Dewan Utama" }
+      }
+    ]
+  }
+}
+```
+
+An unknown `userID` returns `F` with HTTP 404 (`"User 999 was not found."`). If the API is unavailable, the profile page shows "Your registration history is temporarily unavailable." and the rest of the page still works.

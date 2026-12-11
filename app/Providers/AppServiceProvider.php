@@ -5,15 +5,19 @@ namespace App\Providers;
 use App\Models\Event;
 use App\Models\EventCategory;
 use App\Models\Organisation;
+use App\Models\Registration;
 use App\Models\User;
 use App\Models\Venue;
+use App\Patterns\EventState\PendingApprovalState;
 use App\Policies\EventCategoryPolicy;
 use App\Policies\EventPolicy;
 use App\Policies\OrganisationPolicy;
+use App\Policies\RegistrationPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VenuePolicy;
-use App\Patterns\EventState\PendingApprovalState;
 use App\Support\CampusTime;
+use App\View\Composers\EventDirectoryActionsComposer;
+use App\View\Composers\EventRegistrationPanelComposer;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(EventCategory::class, EventCategoryPolicy::class);
         Gate::policy(Venue::class, VenuePolicy::class);
         Gate::policy(Organisation::class, OrganisationPolicy::class);
+
+        // Module 2 - Event Registration
+        Gate::policy(Registration::class, RegistrationPolicy::class);
+        View::composer('registrations.partials.event-panel', EventRegistrationPanelComposer::class);
+        View::composer('events.index', EventDirectoryActionsComposer::class);
 
         // $date->campus() returns the stored UTC value in Malaysia Time for display.
         $toCampusTime = function () {

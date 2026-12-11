@@ -24,6 +24,10 @@
             @can('viewAny', App\Models\Event::class)
                 <a href="{{ route('manage.dashboard') }}" @class(['is-active' => request()->routeIs('manage.*', 'admin.approvals.*', 'admin.categories.*', 'admin.venues.*', 'admin.organisations.*')])>Event Management</a>
             @endcan
+            {{-- My Registrations link added by Module 2 - Event Registration (Gan Li Hui). --}}
+            @can('viewAny', App\Models\Registration::class)
+                <a href="{{ route('registrations.index') }}" @class(['is-active' => request()->routeIs('registrations.*')])>My Registrations</a>
+            @endcan
             <a href="{{ route('profile.edit') }}" @class(['is-active' => request()->routeIs('profile.*')])>My Profile</a>
             @can('viewAny', App\Models\User::class)
                 <a href="{{ route('admin.users.index') }}" @class(['is-active' => request()->routeIs('admin.users.*')])>User Management</a>

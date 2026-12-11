@@ -6,6 +6,8 @@
  */
 
 use App\Http\Controllers\Api\V1\EventInfoController;
+use App\Http\Controllers\Api\V1\RegistrationHistoryController;
+use App\Http\Controllers\Api\V1\RegistrationInfoController;
 use App\Http\Controllers\Api\V1\UserInfoController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,5 +27,14 @@ Route::prefix('v1')
         Route::get('/events/{eventId}', [EventInfoController::class, 'show'])
             ->whereNumber('eventId')
             ->name('api.v1.events.show');
+
+        // Module 2 - Event Registration: Registration Information and History APIs
+        Route::get('/events/{eventId}/registrations', [RegistrationInfoController::class, 'index'])
+            ->whereNumber('eventId')
+            ->name('api.v1.events.registrations.index');
+
+        Route::get('/users/{userId}/registrations', [RegistrationHistoryController::class, 'index'])
+            ->whereNumber('userId')
+            ->name('api.v1.users.registrations.index');
 
     });

@@ -6,6 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="@yield('description', 'Browse every published campus event at TAR UMT.')">
+    @hasSection('robots')
+        <meta name="robots" content="@yield('robots')">
+    @endif
     <title>@yield('title') — THE CAMPUS EDIT</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,6 +16,8 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/campus-app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/events-public.css') }}">
+    {{-- Registration styles added by Module 2 - Event Registration (Gan Li Hui). --}}
+    <link rel="stylesheet" href="{{ asset('css/registrations.css') }}">
 </head>
 <body class="public-page">
 
@@ -31,6 +36,9 @@
             @auth
                 @can('viewAny', App\Models\Event::class)
                     <a href="{{ route('manage.dashboard') }}">Manage Events</a>
+                @endcan
+                @can('viewAny', App\Models\Registration::class)
+                    <a href="{{ route('registrations.index') }}" @class(['is-active' => request()->routeIs('registrations.*')])>My Registrations</a>
                 @endcan
                 <a href="{{ route('profile.edit') }}">My Profile</a>
                 <form method="POST" action="{{ route('logout') }}">

@@ -9,11 +9,15 @@ use App\Http\Controllers\Admin\VenueController;
 use App\Http\Controllers\EventManagement\EventController;
 use App\Http\Controllers\EventManagement\EventDashboardController;
 use App\Http\Controllers\EventManagement\EventWorkflowController;
+use App\Http\Controllers\EventRegistration\ParticipantController;
+use App\Http\Controllers\EventRegistration\RegistrationController;
+use App\Http\Controllers\EventRegistration\RegistrationVerificationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ProfileController;
+use App\Models\Registration;
 use App\Models\Role;
 
 // Main Homepage (published events supplied by Module 1)
@@ -115,4 +119,36 @@ Route::middleware(['auth', 'role:'.implode(',', [Role::ADMINISTRATOR, Role::CLUB
         Route::post('/events/{event}/reject', [EventWorkflowController::class, 'reject'])->name('events.reject');
         Route::post('/events/{event}/cancel', [EventWorkflowController::class, 'cancel'])->name('events.cancel');
 
+        // Module 2 - Event Registration: participant list (owning organisation and administrators)
+        Route::get('/events/{event}/participants', [ParticipantController::class, 'index'])->name('events.participants');
+
     });
+
+// =====================================
+// EVENT REGISTRATION (MODULE 2)
+// =====================================
+
+// Public confirmation page opened from the registration QR code
+Route::get('/registrations/verify/{code}', [RegistrationVerificationController::class, 'show'])
+    ->where('code', Registration::CODE_PATTERN)
+    ->middleware('throttle:30,1')
+    ->name('registrations.verify');
+
+Route::middleware('auth')->group(function () {
+
+    // Registration review (reads only). Guests sign in first and return here.
+    Route::get('/events/{event}/register', [RegistrationController::class, 'start'])->whereNumber('event')->name('events.registration.start');
+    Route::post('/events/{event}/registrations', [RegistrationController::class, 'store'])
+        ->whereNumber('event')
+        ->middleware('throttle:10,1')
+        ->name('events.registrations.store');
+
+    Route::get('/my/registrations', [RegistrationController::class, 'index'])->name('registrations.index');
+    Route::get('/my/registrations/{registration}', [RegistrationController::class, 'show'])->whereNumber('registration')->name('registrations.show');
+    Route::get('/my/registrations/{registration}/confirmed', [RegistrationController::class, 'success'])->whereNumber('registration')->name('registrations.success');
+    Route::get('/my/registrations/{registration}/download', [RegistrationController::class, 'download'])->whereNumber('registration')->name('registrations.download');
+    // Cancellation: GET shows the confirmation page only; POST cancels.
+    Route::get('/my/registrations/{registration}/cancel', [RegistrationController::class, 'confirmCancel'])->whereNumber('registration')->name('registrations.cancel.confirm');
+    Route::post('/my/registrations/{registration}/cancel', [RegistrationController::class, 'cancel'])->whereNumber('registration')->name('registrations.cancel');
+
+});
