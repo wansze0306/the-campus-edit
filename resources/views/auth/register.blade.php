@@ -91,7 +91,7 @@
                     type="password"
                     id="password"
                     name="password"
-                    placeholder="Minimum 8 characters"
+                    placeholder="At least 8 characters, letters and numbers"
                     autocomplete="new-password"
                     required>
 

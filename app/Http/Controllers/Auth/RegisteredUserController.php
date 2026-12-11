@@ -1,11 +1,16 @@
 <?php
 
+/**
+ * Module: User Management (Module 4)
+ * Author: Rafael Hon Zhong Hang
+ */
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use Illuminate\Http\Request;
+use App\Patterns\UserAccount\Creators\StudentAccountCreator;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -21,48 +26,22 @@ class RegisteredUserController extends Controller
 
     /**
      * Register a new student.
+     *
+     * Public registration is bound to StudentAccountCreator, so a submitted
+     * "role" field is ignored and no other account type can be created here.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StudentAccountCreator $creator): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
-                'unique:users,email',
-            ],
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                'confirmed',
-            ],
-        ]);
+        $user = $creator->register(
+            $request->only('name', 'email', 'password', 'password_confirmation')
+        );
 
-        // Create student account
-        $user = new User();
-
-        $user->name = $validated['name'];
-        $user->email = strtolower($validated['email']);
-        $user->password = $validated['password'];
-
-        // Public registration always assigns student role
-        $user->role = 'student';
-
-        $user->save();
-
-        // Automatically authenticate the new student
         Auth::login($user);
 
         $request->session()->regenerate();
 
         return redirect()
-            ->intended(route('home'))
-            ->with(
-                'status',
-                'Your account has been created successfully.'
-            );
+            ->intended(route($creator->homeRoute()))
+            ->with('status', 'Your account has been created successfully.');
     }
 }

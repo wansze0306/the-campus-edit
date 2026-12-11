@@ -53,6 +53,13 @@
         .nav-links a:hover { color: #222; }
         .nav-action { border: 1px solid var(--dark-grey); padding: 12px 20px; font-size: 10px; font-weight: 700; letter-spacing: 1px; transition: all .3s; }
         .nav-action:hover { background: var(--dark-grey); color: white; }
+        .nav-account { display: flex; align-items: center; gap: 24px; }
+        .nav-account > a:not(.nav-action), .nav-text-button { font-size: 12px; color: #777770; transition: color .25s; }
+        .nav-account > a:not(.nav-action):hover, .nav-text-button:hover { color: #222; }
+        .nav-text-button { border: none; background: none; padding: 0; font-family: inherit; }
+        .nav-account .label-short { display: none; }
+        .logo, .nav-links a, .nav-account a, .nav-text-button, .nav-action { white-space: nowrap; }
+        .nav-logout { display: flex; }
 
         /* Hero */
         .hero { min-height: 640px; padding: 70px 0 80px; display: grid; grid-template-columns: .82fr 1.18fr; align-items: center; gap: 35px; }
@@ -244,6 +251,10 @@
             .poster-wall-window { height: 430px; }
             .timeline-layout { grid-template-columns: 1fr; gap: 45px; }
             .moments-grid { grid-template-rows: 190px 190px; }
+            .nav-links { gap: 22px; }
+            .nav-account { gap: 18px; }
+            .nav-account .label-full { display: none; }
+            .nav-account .label-short { display: inline; }
         }
 
         @media (max-width: 760px) {
@@ -262,6 +273,9 @@
             .navigation { height: 70px; }
             .logo { font-size: 16px; }
             .nav-links { display: none; }
+            .nav-account { gap: 14px; }
+            .nav-account > a:not(.nav-action), .nav-text-button { font-size: 11px; }
+            .nav-action { padding: 10px 14px; }
             .hero { padding: 65px 0 55px; min-height: auto; }
             .hero-copy h1 { font-size: clamp(52px, 12vw, 72px); letter-spacing: -3px; }
             .hero-description { font-size: 12px; }
@@ -285,6 +299,13 @@
             .footer-links { flex-wrap: wrap; }
         }
 
+        @media (max-width: 400px) {
+            .navigation { gap: 12px; }
+            .logo { font-size: 14px; letter-spacing: -.6px; }
+            .nav-account { gap: 10px; }
+            .nav-action { padding: 8px 10px; font-size: 9px; letter-spacing: .5px; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
             .poster-track { animation: none; }
@@ -304,7 +325,21 @@
                     <a href="#timeline">Timeline</a>
                     <a href="#moments">Campus Life</a>
                 </div>
-                <a href="#events" class="nav-action">EXPLORE EVENTS &nearr;</a>
+                <div class="nav-account">
+                    @auth
+                        @can('viewAny', App\Models\User::class)
+                            <a href="{{ route('admin.users.index') }}" aria-label="User Management"><span class="label-full">User Management</span><span class="label-short">Users</span></a>
+                        @endcan
+                        <a href="{{ route('profile.edit') }}" aria-label="My Profile"><span class="label-full">My Profile</span><span class="label-short">Profile</span></a>
+                        <form method="POST" action="{{ route('logout') }}" class="nav-logout">
+                            @csrf
+                            <button type="submit" class="nav-text-button">Log Out</button>
+                        </form>
+                    @else
+                        <a href="{{ route('login') }}">Sign In</a>
+                        <a href="#events" class="nav-action">EXPLORE EVENTS &nearr;</a>
+                    @endauth
+                </div>
             </nav>
         </div>
     </header>

@@ -1,5 +1,10 @@
 <?php
 
+/**
+ * Module: User Management (Module 4)
+ * Author: Rafael Hon Zhong Hang
+ */
+
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -7,6 +12,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -28,5 +34,36 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * The Role entity assigned to this user.
+     *
+     * Not named role() because the legacy users.role string column still
+     * exists and Eloquent attributes take precedence over relationships.
+     */
+    public function assignedRole(): BelongsTo
+    {
+        return $this->belongsTo(Role::class, 'role_id');
+    }
+
+    public function hasRole(string ...$roleNames): bool
+    {
+        return in_array($this->assignedRole?->name, $roleNames, true);
+    }
+
+    public function isAdministrator(): bool
+    {
+        return $this->hasRole(Role::ADMINISTRATOR);
+    }
+
+    /**
+     * Assign a role, keeping the legacy users.role column in sync.
+     */
+    public function assignRole(Role $role): void
+    {
+        $this->role_id = $role->id;
+        $this->role = $role->name;
+        $this->setRelation('assignedRole', $role);
     }
 }

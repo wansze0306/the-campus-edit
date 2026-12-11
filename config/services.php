@@ -28,6 +28,17 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | THE CAMPUS EDIT inter-module web services. SERVICE_BASE_URL should point
+    | to a separate API server process (for example `php artisan serve
+    | --port=8001`) so a web request never waits on a request to itself.
+    */
+    'campus_api' => [
+        'base_url' => env('SERVICE_BASE_URL', 'http://127.0.0.1:8001'),
+        'key' => env('SERVICE_API_KEY'),
+        'timeout' => (int) env('SERVICE_TIMEOUT', 5),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
