@@ -59,7 +59,66 @@
         .nav-text-button { border: none; background: none; padding: 0; font-family: inherit; }
         .nav-account .label-short { display: none; }
         .logo, .nav-links a, .nav-account a, .nav-text-button, .nav-action { white-space: nowrap; }
+        .ui-icon { display: inline-block; vertical-align: -0.2em; flex-shrink: 0; }
+        .role-nav-identity { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+        .role-nav-identity .role-nav-name { font-size: 11px; color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .role-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-family: var(--numbers); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; background: #E8E4DC; color: var(--dark-grey); white-space: nowrap; }
+        .role-badge.role-student { background: #E8E4DC; }
+        .role-badge.role-administrator { background: #F3E3E0; color: #8C433A; }
+        .role-badge.role-club_representative { background: var(--sage); color: #44573A; }
+        .role-badge.role-external_organisation { background: var(--light-grey); }
         .nav-logout { display: flex; }
+        .nav-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border: 1px solid #C9C9C3;
+            background: transparent;
+            color: var(--dark-grey);
+            padding: 0;
+        }
+        .nav-toggle:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+        .nav-toggle-bars,
+        .nav-toggle-bars::before,
+        .nav-toggle-bars::after {
+            display: block;
+            width: 18px;
+            height: 2px;
+            background: currentColor;
+            position: relative;
+            transition: transform .2s ease, opacity .2s ease;
+        }
+        .nav-toggle-bars::before,
+        .nav-toggle-bars::after { content: ''; position: absolute; left: 0; }
+        .nav-toggle-bars::before { top: -6px; }
+        .nav-toggle-bars::after { top: 6px; }
+        .nav-toggle[aria-expanded="true"] .nav-toggle-bars { background: transparent; }
+        .nav-toggle[aria-expanded="true"] .nav-toggle-bars::before { top: 0; transform: rotate(45deg); }
+        .nav-toggle[aria-expanded="true"] .nav-toggle-bars::after { top: 0; transform: rotate(-45deg); }
+        .mobile-nav {
+            display: none;
+            border-bottom: 1px solid #DADAD6;
+            background: var(--paper);
+            padding: 8px 0 18px;
+        }
+        .mobile-nav.is-open { display: block; }
+        .mobile-nav-inner { display: grid; gap: 4px; }
+        .mobile-nav a,
+        .mobile-nav .nav-text-button {
+            display: block;
+            padding: 12px 0;
+            font-size: 14px;
+            color: var(--dark-grey);
+            border-bottom: 1px solid #E7E7E3;
+            text-align: left;
+            width: 100%;
+        }
+        .mobile-nav a:focus-visible,
+        .mobile-nav .nav-text-button:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
+        .mobile-nav .nav-text-button { border-left: 0; border-right: 0; border-top: 0; background: transparent; }
+        body.mobile-nav-open { overflow: hidden; }
 
         /* Hero */
         .hero { min-height: 640px; padding: 70px 0 80px; display: grid; grid-template-columns: .82fr 1.18fr; align-items: center; gap: 35px; }
@@ -91,8 +150,14 @@
         .poster-card:nth-child(7n+5) { --lift: -15px; --tilt: 5deg; --depth: -15px; z-index: 3; }
         .poster-card:nth-child(7n+6) { --lift: 35px; --tilt: 8deg; --depth: -30px; z-index: 2; }
         .poster-card:nth-child(7n+7) { --lift: 5px; --tilt: 4deg; --depth: 10px; z-index: 4; }
-        .poster-card:hover { z-index: 30 !important; transform: translate3d(var(--mouse-x, 0px), calc(var(--lift, 0px) - 18px + var(--mouse-y, 0px)), calc(var(--depth, 0px) + 35px)) rotateY(-5deg) rotateZ(0deg) scale(1.04); box-shadow: 0 32px 60px rgba(35,35,30,.28); cursor: pointer; }
+        .poster-card:hover { z-index: 30 !important; transform: translate3d(var(--mouse-x, 0px), calc(var(--lift, 0px) - 18px + var(--mouse-y, 0px)), calc(var(--depth, 0px) + 35px)) rotateY(-5deg) rotateZ(0deg) scale(1.04); box-shadow: 0 32px 60px rgba(35,35,30,.28); }
+        a.poster-card { display: block; color: inherit; text-decoration: none; cursor: pointer; }
+        a.poster-card:focus-visible,
         .poster-trigger:focus-visible { outline: 3px solid var(--coral); outline-offset: 5px; }
+        .poster-trigger { cursor: pointer; }
+        .poster-view-hint { position: absolute; z-index: 4; right: 14px; bottom: 18px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; background: rgba(250,249,246,.94); color: #454541; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; pointer-events: none; }
+        .poster-trigger:hover .poster-view-hint,
+        .poster-trigger:focus-visible .poster-view-hint { opacity: 1; transform: translateY(0); }
         .poster-photo img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; transition: transform .7s ease; }
         .poster-photo:hover img { transform: scale(1.08); }
         .poster-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.12) 0%, transparent 35%, rgba(0,0,0,.76) 100%); pointer-events: none; }
@@ -106,7 +171,7 @@
         .poster-sage { background: #D3DCCB; color: #3D493B; }
         .poster-yellow { background: #E8CD83; color: #51452D; }
         .poster-graphic .poster-label { position: relative; top: auto; left: auto; align-self: flex-start; }
-        .graphic-decoration { position: absolute; right: 8px; top: 75px; font-family: var(--sans); font-size: 145px; font-weight: 700; line-height: 1; opacity: .19; }
+        .graphic-decoration { position: absolute; right: 8px; top: 75px; font-family: var(--sans); font-size: 145px; font-weight: 700; line-height: 1; opacity: .19; pointer-events: none; }
         .graphic-content { position: relative; z-index: 2; }
         .graphic-content span { font-size: 9px; letter-spacing: 2px; }
         .graphic-content h3 { font-family: var(--serif); font-size: 48px; line-height: .93; letter-spacing: -2px; margin-top: 13px; }
@@ -138,10 +203,24 @@
         .event-gallery.dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
         .event-card { flex: 0 0 300px; scroll-snap-align: start; }
         .event-card:nth-child(even) { margin-top: 38px; }
-        .event-visual { height: 365px; position: relative; overflow: hidden; background: var(--light-grey); cursor: pointer; }
+        .event-visual { height: 365px; position: relative; overflow: hidden; background: var(--light-grey); display: block; color: inherit; text-decoration: none; }
+        .event-visual.event-preview-trigger { cursor: pointer; }
+        .event-visual.media-link { cursor: pointer; }
         .event-visual img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s ease; }
         .event-card:hover .event-visual img { transform: scale(1.07); }
         .event-visual::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 35%, rgba(0,0,0,.65)); pointer-events: none; }
+        .event-visual:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+        .event-card .media-link-overlay {
+            left: 16px;
+            bottom: 18px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .event-card:hover .media-link-overlay,
+        .event-visual:focus-visible .media-link-overlay { opacity: 1; transform: translateY(0); }
+        .event-info h4 a { color: inherit; text-decoration: none; }
+        .event-info h4 a:hover { color: var(--coral); }
+        .event-info h4 a:focus-visible { outline: 2px solid var(--coral); outline-offset: 3px; }
         .event-card-number { position: absolute; z-index: 2; top: 16px; left: 16px; padding: 8px 11px; background: var(--paper); font-size: 9px; letter-spacing: 1px; }
         .event-visual h3 { position: absolute; z-index: 2; bottom: 24px; left: 20px; right: 20px; color: white; font-family: var(--serif); font-size: 38px; line-height: 1; }
         .event-info { padding-top: 16px; }
@@ -162,8 +241,12 @@
         .filter-button { border: 1px solid #C8C7C0; background: transparent; padding: 9px 13px; color: #77766F; font-size: 10px; transition: all .25s; }
         .filter-button.active, .filter-button:hover { background: var(--dark-grey); border-color: var(--dark-grey); color: white; }
         .timeline-list { border-top: 1px solid #C8C7C0; }
-        .timeline-item { display: grid; grid-template-columns: 75px 1fr auto; gap: 18px; align-items: center; padding: 24px 0; border-bottom: 1px solid #C8C7C0; transition: padding .3s; }
-        .timeline-item:hover { padding-left: 10px; }
+        .timeline-item { display: grid; grid-template-columns: 75px 1fr auto auto; gap: 18px; align-items: center; padding: 24px 0; border-bottom: 1px solid #C8C7C0; transition: padding .3s; color: inherit; text-decoration: none; }
+        a.timeline-item { cursor: pointer; }
+        a.timeline-item:hover { padding-left: 10px; }
+        a.timeline-item:focus-visible { outline: 2px solid var(--coral); outline-offset: 4px; }
+        .timeline-item .timeline-arrow { color: var(--muted); opacity: .5; transition: opacity .2s, transform .2s, color .2s; }
+        a.timeline-item:hover .timeline-arrow { opacity: 1; color: var(--coral); transform: translateX(4px); }
         .timeline-date { font-family: var(--serif); font-size: 34px; }
         .timeline-date small { display: block; font-family: var(--sans); font-size: 9px; letter-spacing: 1px; color: var(--muted); }
         .timeline-details h3 { font-size: 14px; }
@@ -271,11 +354,13 @@
 
         @media (max-width: 700px) {
             .container { width: 90%; }
-            .navigation { height: 70px; }
+            .navigation { height: 70px; gap: 12px; }
             .logo { font-size: 16px; }
             .nav-links { display: none; }
+            .nav-toggle { display: inline-flex; margin-left: auto; }
             .nav-account { gap: 14px; }
             .nav-account > a:not(.nav-action), .nav-text-button { font-size: 11px; }
+            .nav-account .nav-logout { display: none; }
             .nav-action { padding: 10px 14px; }
             .hero { padding: 65px 0 55px; min-height: auto; }
             .hero-copy h1 { font-size: clamp(52px, 12vw, 72px); letter-spacing: -3px; }
@@ -318,16 +403,32 @@
 <body>
     <header class="site-header">
         <div class="container">
-            <nav class="navigation">
-                <a href="/" class="logo">THE CAMPUS EDIT.</a>
-                <div class="nav-links">
+            <nav class="navigation" aria-label="Primary">
+                <a href="{{ route('home') }}" class="logo">THE CAMPUS EDIT.</a>
+                <div class="nav-links" id="desktop-nav-links">
                     <a href="#discover">Discover</a>
                     <a href="{{ route('events.index') }}">Events</a>
                     <a href="#timeline">Timeline</a>
                     <a href="#moments">Campus Life</a>
+                    @auth
+                        @can('viewAny', App\Models\Registration::class)
+                            <a href="{{ route('attendance.mine') }}">My Attendance</a>
+                        @endcan
+                    @endauth
                 </div>
+                <button
+                    type="button"
+                    class="nav-toggle"
+                    id="nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="mobile-nav"
+                    aria-label="Open menu"
+                >
+                    <span class="nav-toggle-bars" aria-hidden="true"></span>
+                </button>
                 <div class="nav-account">
                     @auth
+                        @include('partials.role-nav-identity')
                         @can('viewAny', App\Models\Event::class)
                             <a href="{{ route('manage.dashboard') }}" aria-label="Manage Events"><span class="label-full">Manage Events</span><span class="label-short">Manage</span></a>
                         @endcan
@@ -349,6 +450,35 @@
                     @endauth
                 </div>
             </nav>
+            <div class="mobile-nav" id="mobile-nav" hidden>
+                <div class="mobile-nav-inner container" style="width: 100%; padding: 0;">
+                    <a href="#discover">Discover</a>
+                    <a href="{{ route('events.index') }}">Events</a>
+                    <a href="#timeline">Timeline</a>
+                    <a href="#moments">Campus Life</a>
+                    @auth
+                        @include('partials.role-nav-identity')
+                        @can('viewAny', App\Models\Registration::class)
+                            <a href="{{ route('attendance.mine') }}">My Attendance</a>
+                            <a href="{{ route('registrations.index') }}">My Registrations</a>
+                        @endcan
+                        @can('viewAny', App\Models\Event::class)
+                            <a href="{{ route('manage.dashboard') }}">Manage Events</a>
+                        @endcan
+                        @can('viewAny', App\Models\User::class)
+                            <a href="{{ route('admin.users.index') }}">User Management</a>
+                        @endcan
+                        <a href="{{ route('profile.edit') }}">My Profile</a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="nav-text-button">Log Out</button>
+                        </form>
+                    @else
+                        <a href="{{ route('login') }}">Sign In</a>
+                        <a href="{{ route('register') }}">Create an account</a>
+                    @endauth
+                </div>
+            </div>
         </div>
     </header>
 
@@ -399,17 +529,35 @@
                                     $kicker = $poster ? strtoupper($poster['title']) : $slot['kicker'];
                                 @endphp
                                 @if ($isPhoto)
-                            <article @class(['poster-card', 'poster-photo', 'poster-trigger' => $poster]) @if ($poster) role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview {{ $poster['title'] }}" data-title="{{ $poster['title'] }}" data-category="{{ $poster['category'] }}" data-date="{{ $poster['date'] }}" data-time="{{ $poster['time'] }}" data-venue="{{ $poster['venue'] }}" data-description="{{ $poster['description'] }}" data-image="{{ $poster['banner'] ?? $slot['image'].'?w=900' }}" @endif>
-                                <img src="{{ $artwork }}" alt="{{ $poster ? $poster['title'] : $slot['alt'] }}" draggable="false">
+                                    @if ($poster)
+                            <a href="{{ $poster['url'] }}" class="poster-card poster-photo poster-trigger" aria-label="Open {{ $poster['title'] }}" data-title="{{ $poster['title'] }}">
+                                <img src="{{ $artwork }}" alt="Poster for {{ $poster['title'] }}" draggable="false">
+                                <span class="poster-label">{{ $label }}</span>
+                                <div class="poster-caption"><span>{{ $kicker }}</span><h3>{{ $slot['tagline'] ?? strip_tags(str_replace('<br>', ' ', $slot['headline'])) }}</h3></div>
+                                <span class="poster-view-hint" aria-hidden="true">VIEW EVENT →</span>
+                            </a>
+                                    @else
+                            <article class="poster-card poster-photo">
+                                <img src="{{ $artwork }}" alt="{{ $slot['alt'] }}" draggable="false">
                                 <span class="poster-label">{{ $label }}</span>
                                 <div class="poster-caption"><span>{{ $kicker }}</span><h3>{{ $slot['tagline'] ?? strip_tags(str_replace('<br>', ' ', $slot['headline'])) }}</h3></div>
                             </article>
+                                    @endif
                                 @else
-                            <article @class(['poster-card', 'poster-graphic', 'poster-'.$slot['style'], 'poster-trigger' => $poster]) @if ($poster) role="button" tabindex="0" aria-haspopup="dialog" aria-label="Preview {{ $poster['title'] }}" data-title="{{ $poster['title'] }}" data-category="{{ $poster['category'] }}" data-date="{{ $poster['date'] }}" data-time="{{ $poster['time'] }}" data-venue="{{ $poster['venue'] }}" data-description="{{ $poster['description'] }}" data-style="{{ $slot['style'] }}" @endif>
-                                <span class="poster-label">{{ $label }}</span><div class="graphic-decoration">{!! $slot['decoration'] !!}</div>
+                                    @if ($poster)
+                            <a href="{{ $poster['url'] }}" @class(['poster-card', 'poster-graphic', 'poster-'.$slot['style'], 'poster-trigger']) aria-label="Open {{ $poster['title'] }}" data-title="{{ $poster['title'] }}">
+                                <span class="poster-label">{{ $label }}</span><div class="graphic-decoration" aria-hidden="true">{!! $slot['decoration'] !!}</div>
                                 <div class="graphic-content"><span>{{ $kicker }}</span><h3>{!! $slot['headline'] !!}</h3></div>
-                                <span class="poster-bottom">{{ $poster ? strtoupper($poster['date']).' / '.$poster['time'] : $slot['bottom'] }}</span>
+                                <span class="poster-bottom">{{ strtoupper($poster['date']).' / '.$poster['time'] }}</span>
+                                <span class="poster-view-hint" aria-hidden="true">VIEW EVENT →</span>
+                            </a>
+                                    @else
+                            <article @class(['poster-card', 'poster-graphic', 'poster-'.$slot['style']])>
+                                <span class="poster-label">{{ $label }}</span><div class="graphic-decoration" aria-hidden="true">{!! $slot['decoration'] !!}</div>
+                                <div class="graphic-content"><span>{{ $kicker }}</span><h3>{!! $slot['headline'] !!}</h3></div>
+                                <span class="poster-bottom">{{ $slot['bottom'] }}</span>
                             </article>
+                                    @endif
                                 @endif
                             @endforeach
                         </div>
@@ -463,11 +611,12 @@
                 {{-- Published events from Event Management (Module 1), in the original card design --}}
                 @foreach ($galleryEvents as $item)
                 <article class="event-card">
-                    <div class="event-visual event-preview-trigger" role="button" tabindex="0" aria-label="Preview {{ $item['title'] }}" data-title="{{ $item['title'] }}" data-category="{{ $item['category'] }}" data-date="{{ $item['date'] }}" data-time="{{ $item['time'] }}" data-venue="{{ $item['venue'] }}" data-description="{{ $item['description'] }}" data-image="{{ $item['image'] }}">
-                        <img src="{{ $item['thumbnail'] }}" alt="{{ $item['title'] }}" loading="lazy">
+                    <a href="{{ $item['url'] }}" class="event-visual media-link" aria-label="View {{ $item['title'] }}">
+                        <img src="{{ $item['thumbnail'] }}" alt="Banner for {{ $item['title'] }}" loading="lazy">
                         <span class="event-card-number">{{ $item['number'] }} / {{ strtoupper($item['category']) }}</span><h3>{{ $item['tagline'] }}</h3>
-                    </div>
-                    <div class="event-info"><div class="event-info-top"><span>{{ strtoupper($item['category']) }}</span><span>{{ $item['day'] }} {{ $item['month'] }}</span></div><h4>{{ $item['title'] }}</h4><p>{{ $item['time'] }} - {{ $item['venue'] }}</p><a href="{{ $item['url'] }}" class="event-link">VIEW EVENT &nearr;</a></div>
+                        <span class="media-link-overlay" aria-hidden="true">VIEW EVENT →</span>
+                    </a>
+                    <div class="event-info"><div class="event-info-top"><span>{{ strtoupper($item['category']) }}</span><span>{{ $item['day'] }} {{ $item['month'] }}</span></div><h4><a href="{{ $item['url'] }}">{{ $item['title'] }}</a></h4><p>{{ $item['time'] }} - {{ $item['venue'] }}</p><a href="{{ $item['url'] }}" class="event-link">VIEW EVENT &nearr;</a></div>
                 </article>
                 @endforeach
                 @else
@@ -532,7 +681,7 @@
                 <div class="timeline-list">
                     @if ($timelineEvents->isNotEmpty())
                     @foreach ($timelineEvents as $item)
-                    <article class="timeline-item" data-category="{{ $item['categorySlug'] }}"><div class="timeline-date">{{ $item['day'] }}<small>{{ $item['month'] }}</small></div><div class="timeline-details"><h3>{{ $item['title'] }}</h3><p>{{ $item['time'] }} - {{ $item['venue'] }}</p></div><span class="timeline-status">UPCOMING</span></article>
+                    <a href="{{ $item['url'] }}" class="timeline-item" data-category="{{ $item['categorySlug'] }}" aria-label="View {{ $item['title'] }}"><div class="timeline-date">{{ $item['day'] }}<small>{{ $item['month'] }}</small></div><div class="timeline-details"><h3>{{ $item['title'] }}</h3><p>{{ $item['time'] }} - {{ $item['venue'] }}</p></div><span class="timeline-status">UPCOMING</span><span class="timeline-arrow" aria-hidden="true">→</span></a>
                     @endforeach
                     @else
                     <article class="timeline-item" data-category="workshop"><div class="timeline-date">28<small>NOV</small></div><div class="timeline-details"><h3>Career Development Workshop</h3><p>10:00 AM - Main Campus</p></div><span class="timeline-status">UPCOMING</span></article>
@@ -610,6 +759,7 @@
                 </div>
 
                 <div class="spotlight-actions">
+                    <a href="{{ route('events.index') }}" class="spotlight-primary" id="spotlight-view-event" hidden>VIEW THIS EVENT &nearr;</a>
                     <a href="{{ route('events.index') }}" class="spotlight-primary" id="spotlight-explore">EXPLORE MORE EVENTS &nearr;</a>
                     <button type="button" class="spotlight-secondary" data-close-spotlight>BACK TO POSTERS</button>
                 </div>
@@ -630,10 +780,15 @@
                 duplicateSet.removeAttribute('id');
                 duplicateSet.setAttribute('aria-hidden', 'true');
 
-                duplicateSet.querySelectorAll('.poster-trigger').forEach(function (card) {
+                /* Duplicate loop posters stay visible but leave the tab order. */
+                duplicateSet.querySelectorAll('a.poster-trigger, .poster-trigger').forEach(function (card) {
                     card.setAttribute('tabindex', '-1');
                     card.removeAttribute('role');
                     card.classList.remove('poster-trigger');
+                    if (card.tagName === 'A') {
+                        card.setAttribute('tabindex', '-1');
+                        card.setAttribute('aria-hidden', 'true');
+                    }
                 });
 
                 posterTrack.appendChild(duplicateSet);
@@ -688,6 +843,17 @@
                     setText('spotlight-graphic-category', (data.category || 'EVENT').toUpperCase() + ' / THE CAMPUS EDIT');
                 }
 
+                const viewEvent = document.getElementById('spotlight-view-event');
+                if (viewEvent) {
+                    if (data.url) {
+                        viewEvent.href = data.url;
+                        viewEvent.hidden = false;
+                    } else {
+                        viewEvent.hidden = true;
+                        viewEvent.href = '{{ route('events.index') }}';
+                    }
+                }
+
                 spotlightModal.classList.add('is-open');
                 spotlightModal.setAttribute('aria-hidden', 'false');
                 document.body.classList.add('spotlight-open');
@@ -710,27 +876,13 @@
                 lastFocusedElement = null;
             }
 
-            /* Poster Wall click and keyboard support. */
-            originalPosterSet?.addEventListener('click', function (event) {
-                const poster = event.target.closest('.poster-trigger');
-                if (!poster || !originalPosterSet.contains(poster)) return;
-                openSpotlight(poster);
-            });
+            /* Poster Wall: published posters are native <a href> links (no JS navigation). */
 
-            originalPosterSet?.addEventListener('keydown', function (event) {
-                const poster = event.target.closest('.poster-trigger');
-                if (!poster || !originalPosterSet.contains(poster)) return;
-
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    openSpotlight(poster);
-                }
-            });
-
-            /* Featured Events cards use the same Spotlight. */
+            /* Decorative / fallback gallery cards may still open Spotlight. */
             const eventGallery = document.getElementById('event-gallery');
 
             eventGallery?.addEventListener('click', function (event) {
+                if (event.target.closest('a')) return;
                 const card = event.target.closest('.event-preview-trigger');
                 if (!card) return;
                 openSpotlight(card);
@@ -848,36 +1000,71 @@
                 updateGalleryProgress();
             }
 
-            /* 6. Drag-to-scroll for the Featured Events gallery. */
+            /*
+             * 6. Drag-to-scroll for the Featured Events gallery.
+             * Do not capture the pointer or start scrolling on pointerdown.
+             * A normal click on an <a> must navigate; only a real drag (past a
+             * small threshold) scrolls and then suppresses the synthetic click.
+             */
+            let dragArmed = false;
             let isDragging = false;
             let dragStartX = 0;
             let dragStartScroll = 0;
             let dragMoved = false;
             let suppressNextClick = false;
+            let activePointerId = null;
+            const galleryDragThreshold = 8;
 
             eventGallery?.addEventListener('pointerdown', function (event) {
                 if (event.pointerType !== 'mouse' || event.button !== 0) return;
-                if (event.target.closest('.event-preview-trigger')) return;
+                if (event.target.closest('button, input, textarea, select, label')) return;
 
-                isDragging = true;
+                dragArmed = true;
+                isDragging = false;
                 dragMoved = false;
                 dragStartX = event.clientX;
                 dragStartScroll = eventGallery.scrollLeft;
-                eventGallery.classList.add('dragging');
-                eventGallery.setPointerCapture(event.pointerId);
+                activePointerId = event.pointerId;
             });
 
             eventGallery?.addEventListener('pointermove', function (event) {
-                if (!isDragging) return;
+                if (!dragArmed || event.pointerId !== activePointerId) return;
+
                 const distance = event.clientX - dragStartX;
-                if (Math.abs(distance) > 5) dragMoved = true;
+
+                if (!isDragging && Math.abs(distance) > galleryDragThreshold) {
+                    isDragging = true;
+                    dragMoved = true;
+                    eventGallery.classList.add('dragging');
+                    try {
+                        eventGallery.setPointerCapture(event.pointerId);
+                    } catch (error) {
+                        /* Capture can fail if the pointer was already released. */
+                    }
+                }
+
+                if (!isDragging) return;
+
+                event.preventDefault();
                 eventGallery.scrollLeft = dragStartScroll - distance;
             });
 
-            function stopGalleryDrag() {
-                if (!isDragging) return;
-                isDragging = false;
-                eventGallery.classList.remove('dragging');
+            function stopGalleryDrag(event) {
+                if (!dragArmed) return;
+
+                const pointerId = event && event.pointerId != null ? event.pointerId : activePointerId;
+
+                dragArmed = false;
+                activePointerId = null;
+
+                if (isDragging) {
+                    isDragging = false;
+                    eventGallery.classList.remove('dragging');
+                    if (pointerId != null && eventGallery.hasPointerCapture(pointerId)) {
+                        eventGallery.releasePointerCapture(pointerId);
+                    }
+                }
+
                 if (dragMoved) {
                     suppressNextClick = true;
                     window.setTimeout(function () { suppressNextClick = false; }, 0);
@@ -886,13 +1073,23 @@
 
             eventGallery?.addEventListener('pointerup', stopGalleryDrag);
             eventGallery?.addEventListener('pointercancel', stopGalleryDrag);
+            eventGallery?.addEventListener('lostpointercapture', function () {
+                if (!dragArmed && !isDragging) return;
+                dragArmed = false;
+                isDragging = false;
+                activePointerId = null;
+                eventGallery.classList.remove('dragging');
+                if (dragMoved) {
+                    suppressNextClick = true;
+                    window.setTimeout(function () { suppressNextClick = false; }, 0);
+                }
+            });
 
             eventGallery?.addEventListener('click', function (event) {
-                if (suppressNextClick) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    suppressNextClick = false;
-                }
+                if (!suppressNextClick) return;
+                event.preventDefault();
+                event.stopPropagation();
+                suppressNextClick = false;
             }, true);
 
             /* 7. Timeline category filters. */
@@ -913,6 +1110,42 @@
                         item.hidden = selectedFilter !== 'all' && category !== selectedFilter;
                     });
                 });
+            });
+
+            /* 8. Homepage mobile navigation. */
+            const navToggle = document.getElementById('nav-toggle');
+            const mobileNav = document.getElementById('mobile-nav');
+
+            function setMobileNavOpen(open) {
+                if (!navToggle || !mobileNav) return;
+                navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+                mobileNav.hidden = !open;
+                mobileNav.classList.toggle('is-open', open);
+                document.body.classList.toggle('mobile-nav-open', open);
+            }
+
+            navToggle?.addEventListener('click', function () {
+                const open = navToggle.getAttribute('aria-expanded') !== 'true';
+                setMobileNavOpen(open);
+            });
+
+            mobileNav?.querySelectorAll('a').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    setMobileNavOpen(false);
+                });
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    setMobileNavOpen(false);
+                }
+            });
+
+            window.addEventListener('resize', function () {
+                if (window.matchMedia('(min-width: 701px)').matches) {
+                    setMobileNavOpen(false);
+                }
             });
 
         });

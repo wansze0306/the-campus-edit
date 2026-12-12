@@ -15,9 +15,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/campus-app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/ui-polish.css') }}">
     <link rel="stylesheet" href="{{ asset('css/events-public.css') }}">
     {{-- Registration styles added by Module 2 - Event Registration (Gan Li Hui). --}}
     <link rel="stylesheet" href="{{ asset('css/registrations.css') }}">
+    {{-- Style and script stacks used by Module 3 - Attendance Management (Lee Wen Bin). --}}
+    @stack('styles')
 </head>
 <body class="public-page">
 
@@ -26,28 +29,31 @@
         <a href="{{ route('home') }}" class="app-logo">THE CAMPUS EDIT.</a>
 
         <nav class="public-links" aria-label="Main navigation">
-            <a href="{{ route('home') }}">Home</a>
-            <a href="{{ route('events.index') }}" @class(['is-active' => request()->routeIs('events.*')]) @if (request()->routeIs('events.index')) aria-current="page" @endif>All Events</a>
-            <a href="{{ route('home') }}#timeline">Timeline</a>
-            <a href="{{ route('home') }}#moments">Campus Life</a>
+            <a href="{{ route('home') }}" class="nav-with-icon" @class(['is-active' => request()->routeIs('home')])>@include('partials.icon', ['name' => 'home', 'size' => 14]) Home</a>
+            <a href="{{ route('events.index') }}" class="nav-with-icon" @class(['is-active' => request()->routeIs('events.*')]) @if (request()->routeIs('events.index')) aria-current="page" @endif>@include('partials.icon', ['name' => 'calendar', 'size' => 14]) All Events</a>
+            <a href="{{ route('home') }}#timeline" class="nav-with-icon">@include('partials.icon', ['name' => 'clock', 'size' => 14]) Timeline</a>
+            <a href="{{ route('home') }}#moments" class="nav-with-icon">@include('partials.icon', ['name' => 'images', 'size' => 14]) Campus Life</a>
         </nav>
 
         <div class="public-account">
             @auth
+                @include('partials.role-nav-identity')
                 @can('viewAny', App\Models\Event::class)
-                    <a href="{{ route('manage.dashboard') }}">Manage Events</a>
+                    <a href="{{ route('manage.dashboard') }}" class="nav-with-icon">@include('partials.icon', ['name' => 'layout', 'size' => 14]) Manage Events</a>
                 @endcan
                 @can('viewAny', App\Models\Registration::class)
-                    <a href="{{ route('registrations.index') }}" @class(['is-active' => request()->routeIs('registrations.*')])>My Registrations</a>
+                    <a href="{{ route('registrations.index') }}" class="nav-with-icon" @class(['is-active' => request()->routeIs('registrations.*')])>@include('partials.icon', ['name' => 'ticket', 'size' => 14]) My Registrations</a>
+                    {{-- My Attendance link added by Module 3 - Attendance Management (Lee Wen Bin). --}}
+                    <a href="{{ route('attendance.mine') }}" class="nav-with-icon" @class(['is-active' => request()->routeIs('attendance.mine')])>@include('partials.icon', ['name' => 'check-square', 'size' => 14]) My Attendance</a>
                 @endcan
-                <a href="{{ route('profile.edit') }}">My Profile</a>
+                <a href="{{ route('profile.edit') }}" class="nav-with-icon">@include('partials.icon', ['name' => 'user', 'size' => 14]) My Profile</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="link-button">LOG OUT</button>
+                    <button type="submit" class="link-button nav-with-icon">@include('partials.icon', ['name' => 'log-out', 'size' => 14]) LOG OUT</button>
                 </form>
             @else
-                <a href="{{ route('login') }}">Sign In</a>
-                <a href="{{ route('register') }}" class="public-cta">JOIN THE EDIT &nearr;</a>
+                <a href="{{ route('login') }}" class="nav-with-icon">@include('partials.icon', ['name' => 'user', 'size' => 14]) Sign In</a>
+                <a href="{{ route('register') }}" class="public-cta nav-with-icon">JOIN THE EDIT @include('partials.icon', ['name' => 'arrow-right', 'size' => 14])</a>
             @endauth
         </div>
     </div>
@@ -66,5 +72,6 @@
 </footer>
 
 <script src="{{ asset('js/campus-app.js') }}" defer></script>
+@stack('scripts')
 </body>
 </html>

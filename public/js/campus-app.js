@@ -196,6 +196,23 @@
         });
     }
 
+    // Keep focused / active management tabs visible inside horizontal scroll rows.
+    function scrollTabIntoView(element) {
+        if (!element || typeof element.scrollIntoView !== 'function') return;
+        element.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    }
+
+    document.querySelectorAll(
+        '.app-links a.is-active, .section-index a.is-active, .attendance-tabs a.is-current, .when-tabs a.is-active, .public-links a.is-active'
+    ).forEach(scrollTabIntoView);
+
+    document.querySelectorAll('.app-links, .section-index, .attendance-tabs, .when-tabs, .public-links').forEach(function (row) {
+        row.addEventListener('focusin', function (event) {
+            var link = event.target.closest('a');
+            if (link && row.contains(link)) scrollTabIntoView(link);
+        });
+    });
+
     // Show the selected venue's capacity next to the capacity field.
     document.querySelectorAll('select[data-capacity-target]').forEach(function (select) {
         var capacityInput = document.getElementById(select.dataset.capacityTarget);
