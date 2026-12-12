@@ -125,34 +125,36 @@ class PosterWallTest extends TestCase
 
         $wall = $this->posterSet();
 
-        $this->assertStringContainsString('data-date="10 Mar 2027"', $wall);
-        $this->assertStringContainsString('data-time="1:00 AM"', $wall);
-        $this->assertStringContainsString('data-venue="Innovation Hub"', $wall);
-        $this->assertStringContainsString('data-category="Workshop"', $wall);
+        // Published posters are native anchors; Malaysia Time appears in visible labels.
+        $this->assertStringContainsString('href="'.route('events.show', Event::query()->first()).'"', $wall);
+        $this->assertStringContainsString('aria-label="Open Midnight Hackathon"', $wall);
         $this->assertStringContainsString('WORKSHOP / 10 MAR', $wall);
         $this->assertStringContainsString('10 MAR 2027 / 1:00 AM', $wall);
         $this->assertStringNotContainsString('09 Mar 2027', $wall);
+        $this->assertStringNotContainsString('data-url=', $wall);
+        $this->assertStringNotContainsString('data-date=', $wall);
     }
 
     public function test_event_banner_is_used_and_original_artwork_is_the_fallback(): void
     {
         Storage::fake('public');
-        $this->published(['title' => 'Banner Event', 'banner_path' => 'event-banners/banner.jpg']);
+        $event = $this->published(['title' => 'Banner Event', 'banner_path' => 'event-banners/banner.jpg']);
 
         $wall = $this->posterSet();
 
         $banner = Storage::disk('public')->url('event-banners/banner.jpg');
-        $this->assertStringContainsString('data-image="'.$banner.'"', $wall);
         $this->assertStringContainsString('<img src="'.$banner.'"', $wall);
+        $this->assertStringContainsString('href="'.route('events.show', $event).'"', $wall);
         $this->assertStringNotContainsString('poster-graphic', $wall);
 
         Event::query()->update(['banner_path' => null]);
         $wall = $this->posterSet();
 
         $this->assertStringContainsString('photo-1523580494863-6f3031224c94?w=700', $wall);
-        $this->assertStringContainsString('data-image="https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=900"', $wall);
         $this->assertStringContainsString('poster-graphic poster-lavender poster-trigger', $wall);
-        $this->assertStringContainsString('data-style="yellow"', $wall);
+        $this->assertStringContainsString('poster-yellow', $wall);
+        $this->assertStringNotContainsString('data-image=', $wall);
+        $this->assertStringNotContainsString('data-style=', $wall);
     }
 
     public function test_wall_is_decorative_when_nothing_is_published(): void

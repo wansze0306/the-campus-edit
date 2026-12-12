@@ -23,7 +23,7 @@
 @section('content')
 <article class="event-public">
     <div class="container">
-        <a href="{{ route('events.index') }}" class="text-link event-public-back">&larr; ALL EVENTS</a>
+        <a href="{{ route('events.index') }}" class="text-link event-public-back link-with-icon">@include('partials.icon', ['name' => 'arrow-left', 'size' => 14]) ALL EVENTS</a>
 
         <header class="event-public-header">
             <div class="event-public-heading">
@@ -44,14 +44,16 @@
             <img src="{{ EventArtwork::imageFor($event, 1800) }}" alt="Banner for {{ $event->title }}">
         </figure>
 
-        <div class="event-public-layout">
-            <section class="event-public-story">
-                <div class="eyebrow">ABOUT THIS EVENT</div>
-                {{-- e() escapes the text first, so only the inserted <br> tags are HTML. --}}
-                <div class="event-public-prose">{!! nl2br(e($event->description)) !!}</div>
-            </section>
+        {{-- Full-width about section avoids empty left column when the description is short. --}}
+        <section class="event-public-about" aria-labelledby="event-about-heading">
+            <div class="eyebrow" id="event-about-heading">ABOUT THIS EVENT</div>
+            {{-- e() escapes the text first, so only the inserted <br> tags are HTML. --}}
+            <div class="event-public-prose">{!! nl2br(e($event->description)) !!}</div>
+        </section>
 
-            <aside class="event-public-facts" aria-label="Event details">
+        <section class="event-public-info" aria-label="Event information and registration">
+            <div class="event-public-facts">
+                <div class="eyebrow">EVENT INFORMATION</div>
                 <dl>
                     <div><dt>Starts</dt><dd>{{ $start->format('l, d M Y') }}<br><strong>{{ $start->format('g:i A') }}</strong></dd></div>
                     <div><dt>Ends</dt><dd>{{ $end->format('l, d M Y') }}<br><strong>{{ $end->format('g:i A') }}</strong></dd></div>
@@ -64,11 +66,13 @@
                     <div><dt>Capacity</dt><dd>{{ number_format($event->capacity) }} participants</dd></div>
                 </dl>
                 <p class="event-public-tz">All times are in {{ \App\Support\CampusTime::LABEL }}.</p>
+            </div>
 
-                {{-- Registration panel added by Module 2 - Event Registration (Gan Li Hui). --}}
+            {{-- Registration panel added by Module 2 - Event Registration (Gan Li Hui). --}}
+            <aside class="event-public-register" aria-label="Registration">
                 @include('registrations.partials.event-panel', ['event' => $event])
             </aside>
-        </div>
+        </section>
 
         @if ($moreEvents->isNotEmpty())
             <section class="event-public-more">
@@ -85,8 +89,9 @@
                         <article class="directory-card">
                             <a href="{{ route('events.show', $more) }}" class="directory-card-link" aria-label="{{ $more->title }}, {{ $moreStart->format('l j F Y, g:i A') }}">
                                 <div class="directory-card-media">
-                                    <img src="{{ EventArtwork::imageFor($more, 900) }}" alt="" loading="lazy">
+                                    <img src="{{ EventArtwork::imageFor($more, 900) }}" alt="Banner for {{ $more->title }}" loading="lazy">
                                     <span class="directory-card-date"><strong>{{ $moreStart->format('d') }}</strong>{{ strtoupper($moreStart->format('M')) }}</span>
+                                    <span class="directory-card-overlay" aria-hidden="true">VIEW EVENT →</span>
                                 </div>
                                 <div class="directory-card-body">
                                     <div class="directory-card-meta"><span>{{ $more->category->name }}</span><span>{{ $more->organiserName() }}</span></div>

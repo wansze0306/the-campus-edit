@@ -41,7 +41,7 @@
                     <div class="decision-panel">
                         <form method="POST" action="{{ route('manage.events.approve', $event) }}">
                             @csrf
-                            <button type="submit" class="btn" style="width: 100%;" data-loading-text="APPROVING">APPROVE AND PUBLISH</button>
+                            <button type="submit" class="btn btn-with-icon" style="width: 100%; justify-content: center;" data-loading-text="APPROVING">@include('partials.icon', ['name' => 'thumbs-up', 'size' => 15]) APPROVE AND PUBLISH</button>
                         </form>
                         <details class="decision">
                             <summary>REJECT</summary>
@@ -51,10 +51,10 @@
                                     <label for="reject-{{ $event->id }}">Reason (required)</label>
                                     <textarea id="reject-{{ $event->id }}" name="remarks" maxlength="1000" required></textarea>
                                 </div>
-                                <button type="submit" class="btn btn-danger" data-loading-text="REJECTING">REJECT EVENT</button>
+                                <button type="submit" class="btn btn-danger btn-with-icon" data-loading-text="REJECTING">@include('partials.icon', ['name' => 'thumbs-down', 'size' => 15]) REJECT EVENT</button>
                             </form>
                         </details>
-                        <a href="{{ route('manage.events.show', $event) }}" class="text-link" style="justify-self: start;">VIEW FULL DETAILS</a>
+                        <a href="{{ route('manage.events.show', $event) }}" class="text-link link-with-icon" style="justify-self: start;">@include('partials.icon', ['name' => 'eye', 'size' => 14]) VIEW FULL DETAILS</a>
                     </div>
                 </article>
             @endforeach

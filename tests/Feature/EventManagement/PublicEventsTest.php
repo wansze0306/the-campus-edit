@@ -30,6 +30,7 @@ class PublicEventsTest extends TestCase
     {
         parent::setUp();
 
+        $this->stubAttendanceInformationApi();
         $this->travelTo(Carbon::parse('2026-12-11 10:00:00', 'UTC'));
     }
 
@@ -95,6 +96,10 @@ class PublicEventsTest extends TestCase
             ->assertOk()
             ->assertSee('Robotics Showcase')
             ->assertSee('Build robots together.<br />', false)
+            ->assertSee('class="event-public-about"', false)
+            ->assertSee('class="event-public-info"', false)
+            ->assertSee('ABOUT THIS EVENT')
+            ->assertSee('EVENT INFORMATION')
             ->assertSee('Main Hall')
             ->assertSee('Block A, Level 2')
             ->assertSee('Computing Club')

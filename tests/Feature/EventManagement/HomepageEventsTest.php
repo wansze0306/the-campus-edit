@@ -40,7 +40,7 @@ class HomepageEventsTest extends TestCase
         $html = $this->get(route('home'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-title="Robotics Bootcamp"', $html);
-        $this->assertStringContainsString('<h4>Robotics Bootcamp</h4>', $html);
+        $this->assertStringContainsString('>Robotics Bootcamp</a></h4>', $html);
         $this->assertStringContainsString('01 / WORKSHOP', $html);
         $this->assertStringContainsString('<h3>Robotics Bootcamp</h3><p>2:30 PM - Innovation Hub</p>', $html);
         $this->assertStringContainsString('data-category="workshop"', $html);
@@ -80,19 +80,47 @@ class HomepageEventsTest extends TestCase
 
     public function test_homepage_design_features_are_preserved_with_database_events(): void
     {
-        Event::factory()->count(3)->published()->create();
+        $events = Event::factory()->count(3)->published()->create();
 
-        $this->get(route('home'))
+        $html = $this->get(route('home'))
             ->assertOk()
             ->assertSee('id="poster-wall"', false)
             ->assertSee('poster-trigger', false)
+            ->assertSee('id="nav-toggle"', false)
+            ->assertSee('id="mobile-nav"', false)
             ->assertSee('id="spotlight-modal"', false)
             ->assertSee('event-preview-trigger', false)
             ->assertSee('id="gallery-prev"', false)
             ->assertSee('class="timeline-filters"', false)
             ->assertSee('id="moments"', false)
             ->assertSee('class="editorial-strip"', false)
-            ->assertSee('class="closing-section"', false);
+            ->assertSee('class="closing-section"', false)
+            ->getContent();
+
+        // Published posters are native anchors (no JS-only data-url navigation).
+        $this->assertStringNotContainsString('data-url=', $html);
+        foreach ($events as $event) {
+            $this->assertStringContainsString(
+                'href="'.route('events.show', $event).'"',
+                $html
+            );
+        }
+    }
+
+    public function test_student_homepage_shows_my_attendance_navigation(): void
+    {
+        $student = User::factory()->create();
+
+        $this->actingAs($student)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('My Attendance')
+            ->assertSee('href="'.route('attendance.mine').'"', false);
+
+        $this->actingAs(User::factory()->administrator()->create())
+            ->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('>My Attendance</a>', false);
     }
 
     public function test_manage_events_link_is_shown_only_to_organisers_and_administrators(): void

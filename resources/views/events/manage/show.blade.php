@@ -45,6 +45,9 @@
         </div>
     </article>
 
+    {{-- Added by Module 3 – Attendance API Integration. --}}
+    @include('events.manage.partials.attendance-summary')
+
     <div class="dash-grid">
         <section class="card">
             <div class="eyebrow">About this event</div>
@@ -74,33 +77,41 @@
 
                 <div class="decision-panel">
                     @can('update', $event)
-                        <a href="{{ route('manage.events.edit', $event) }}" class="btn btn-ghost" style="text-align: center;">EDIT EVENT</a>
+                        <a href="{{ route('manage.events.edit', $event) }}" class="btn btn-ghost btn-with-icon" style="text-align: center; justify-content: center;">@include('partials.icon', ['name' => 'pencil', 'size' => 15]) EDIT EVENT</a>
+                    @endcan
+
+                    @can('duplicate', $event)
+                        <form method="POST" action="{{ route('manage.events.duplicate', $event) }}" data-confirm="Create a draft copy of this event? Registrations and attendance will not be copied.">
+                            @csrf
+                            <button type="submit" class="btn btn-ghost btn-with-icon" style="width: 100%; justify-content: center;" data-loading-text="DUPLICATING">@include('partials.icon', ['name' => 'copy', 'size' => 15]) DUPLICATE EVENT</button>
+                        </form>
                     @endcan
 
                     @can('submit', $event)
                         <form method="POST" action="{{ route('manage.events.submit', $event) }}" data-confirm="Submit this event for approval? It cannot be edited while it is being reviewed.">
                             @csrf
-                            <button type="submit" class="btn" style="width: 100%;" data-loading-text="SUBMITTING">SUBMIT FOR APPROVAL</button>
+                            <button type="submit" class="btn btn-with-icon" style="width: 100%; justify-content: center;" data-loading-text="SUBMITTING">@include('partials.icon', ['name' => 'send', 'size' => 15]) SUBMIT FOR APPROVAL</button>
                         </form>
                     @endcan
 
                     @can('publish', $event)
                         <form method="POST" action="{{ route('manage.events.publish', $event) }}" data-confirm="Publish this event now? Students will be able to see it immediately.">
                             @csrf
-                            <button type="submit" class="btn btn-coral" style="width: 100%;" data-loading-text="PUBLISHING">PUBLISH NOW</button>
+                            <button type="submit" class="btn btn-coral btn-with-icon" style="width: 100%; justify-content: center;" data-loading-text="PUBLISHING">@include('partials.icon', ['name' => 'sparkles', 'size' => 15]) PUBLISH NOW</button>
                         </form>
                     @endcan
 
                     @can('approve', $event)
                         <details class="decision" open>
-                            <summary>APPROVE AND PUBLISH</summary>
+                            <summary>Approval</summary>
                             <form method="POST" action="{{ route('manage.events.approve', $event) }}">
                                 @csrf
+                                <p class="decision-hint">Approving publishes this event immediately. Students will be able to register once it is published. Optional remarks are stored in the approval history.</p>
                                 <div class="form-group">
                                     <label for="approve-remarks">Remarks (optional)</label>
                                     <textarea id="approve-remarks" name="remarks" maxlength="1000"></textarea>
                                 </div>
-                                <button type="submit" class="btn" data-loading-text="APPROVING">APPROVE</button>
+                                <button type="submit" class="btn btn-coral btn-with-icon" style="width: 100%; justify-content: center;" data-loading-text="APPROVING">@include('partials.icon', ['name' => 'thumbs-up', 'size' => 15]) APPROVE AND PUBLISH</button>
                             </form>
                         </details>
                     @endcan
@@ -115,7 +126,7 @@
                                     <label for="reject-remarks">Reason (required)</label>
                                     <textarea id="reject-remarks" name="remarks" maxlength="1000" required>{{ old('_action') === 'reject' ? old('remarks') : '' }}</textarea>
                                 </div>
-                                <button type="submit" class="btn btn-danger" data-loading-text="REJECTING">REJECT EVENT</button>
+                                <button type="submit" class="btn btn-danger btn-with-icon" data-loading-text="REJECTING">@include('partials.icon', ['name' => 'thumbs-down', 'size' => 15]) REJECT EVENT</button>
                             </form>
                         </details>
                     @endcan
@@ -130,7 +141,7 @@
                                     <label for="cancel-remarks">Reason (required)</label>
                                     <textarea id="cancel-remarks" name="remarks" maxlength="1000" required>{{ old('_action') === 'cancel' ? old('remarks') : '' }}</textarea>
                                 </div>
-                                <button type="submit" class="btn btn-danger" data-loading-text="CANCELLING">CANCEL EVENT</button>
+                                <button type="submit" class="btn btn-danger btn-with-icon" data-loading-text="CANCELLING">@include('partials.icon', ['name' => 'x', 'size' => 15]) CANCEL EVENT</button>
                             </form>
                         </details>
                     @endcan
@@ -139,7 +150,7 @@
                         <form method="POST" action="{{ route('manage.events.destroy', $event) }}" data-confirm="Delete this event permanently?">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-danger" style="width: 100%;" data-loading-text="DELETING">DELETE EVENT</button>
+                            <button type="submit" class="btn btn-danger btn-with-icon" style="width: 100%; justify-content: center;" data-loading-text="DELETING">@include('partials.icon', ['name' => 'trash', 'size' => 15]) DELETE EVENT</button>
                         </form>
                     @endcan
 

@@ -30,6 +30,7 @@ class BannerUploadTest extends TestCase
     {
         parent::setUp();
 
+        $this->stubAttendanceInformationApi();
         Storage::fake('public');
         $this->fakeUserInformationApi();
         $this->rep = $this->organiserOf(Organisation::factory()->create(['type' => Organisation::TYPE_CLUB, 'is_active' => true]));

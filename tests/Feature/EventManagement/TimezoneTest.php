@@ -34,6 +34,7 @@ class TimezoneTest extends TestCase
     {
         parent::setUp();
 
+        $this->stubAttendanceInformationApi();
         $this->travelTo(Carbon::parse('2026-12-11 10:00:00', 'UTC'));
         $this->fakeUserInformationApi();
         $this->club = Organisation::factory()->create(['type' => Organisation::TYPE_CLUB, 'is_active' => true]);
@@ -205,9 +206,10 @@ class TimezoneTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('data-date="10 Mar 2027"', false)
-            ->assertSee('data-time="1:00 AM"', false)
-            ->assertSee('10<small>MAR</small>', false);
+            ->assertSee(' / 10 MAR', false)
+            ->assertSee('10 MAR 2027 / 1:00 AM', false)
+            ->assertSee('10<small>MAR</small>', false)
+            ->assertSee('aria-label="Open Midnight Hackathon"', false);
     }
 
     public function test_legacy_conversion_shifts_only_the_recorded_events_and_is_reversible(): void

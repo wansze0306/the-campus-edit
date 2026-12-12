@@ -11,7 +11,7 @@
             <h1>All events<span>.</span></h1>
         </div>
         @can('create', App\Models\Event::class)
-            <a href="{{ route('manage.events.create') }}" class="btn">CREATE EVENT +</a>
+            <a href="{{ route('manage.events.create') }}" class="btn btn-with-icon">@include('partials.icon', ['name' => 'plus', 'size' => 15]) CREATE EVENT</a>
         @endcan
     </div>
 
@@ -40,7 +40,7 @@
                 @endforeach
             </select>
         </div>
-        <button type="submit" class="btn">FILTER</button>
+        <button type="submit" class="btn btn-with-icon">@include('partials.icon', ['name' => 'filter', 'size' => 14]) FILTER</button>
     </form>
 
     @if ($events->isEmpty())
@@ -68,6 +68,7 @@
                         <th scope="col">Venue</th>
                         <th scope="col">Organiser</th>
                         <th scope="col">Status</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -75,11 +76,13 @@
                         <tr>
                             <td>
                                 <div class="event-title-cell">
-                                    @if ($event->bannerUrl())
-                                        <img src="{{ $event->bannerUrl() }}" alt="" class="thumb" loading="lazy">
-                                    @else
-                                        <span class="thumb" aria-hidden="true">{{ mb_substr($event->title, 0, 1) }}</span>
-                                    @endif
+                                    <a href="{{ route('manage.events.show', $event) }}" class="thumb-link" aria-label="Open {{ $event->title }}">
+                                        @if ($event->bannerUrl())
+                                            <img src="{{ $event->bannerUrl() }}" alt="Banner for {{ $event->title }}" class="thumb" loading="lazy">
+                                        @else
+                                            <span class="thumb" aria-hidden="true">{{ mb_substr($event->title, 0, 1) }}</span>
+                                        @endif
+                                    </a>
                                     <div>
                                         <a href="{{ route('manage.events.show', $event) }}">{{ $event->title }}</a>
                                         <div class="td-muted">{{ $event->category->name }}</div>
@@ -90,6 +93,15 @@
                             <td class="td-muted">{{ $event->venue->name }}</td>
                             <td class="td-muted">{{ $event->organiserName() }}</td>
                             <td>@include('events.partials.status', ['event' => $event])</td>
+                            <td class="td-action">
+                                <a href="{{ route('manage.events.show', $event) }}" class="text-link link-with-icon">@include('partials.icon', ['name' => 'eye', 'size' => 13]) VIEW</a>
+                                @if ($event->status === 'published')
+                                    @can('manage', [App\Models\Attendance::class, $event])
+                                        <span class="td-sep" aria-hidden="true">·</span>
+                                        <a href="{{ route('manage.events.attendance.index', $event) }}" class="text-link link-with-icon">@include('partials.icon', ['name' => 'check-square', 'size' => 13]) ATTENDANCE</a>
+                                    @endcan
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>

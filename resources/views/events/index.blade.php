@@ -42,7 +42,7 @@
             </select>
         </div>
         <input type="hidden" name="when" value="{{ $filters['when'] }}">
-        <button type="submit" class="btn" data-loading-text="SEARCHING">SEARCH</button>
+        <button type="submit" class="btn btn-with-icon" data-loading-text="SEARCHING">@include('partials.icon', ['name' => 'search', 'size' => 14]) SEARCH</button>
     </form>
 
     <div class="directory-toolbar">
@@ -100,12 +100,13 @@
                 <article @class(['directory-card', 'is-featured' => $loop->first && $events->onFirstPage(), 'is-past' => $isPast])>
                     <a href="{{ route('events.show', $event) }}" class="directory-card-link" aria-label="{{ $event->title }}, {{ $start->format('l j F Y, g:i A') }}">
                         <div class="directory-card-media">
-                            <img src="{{ EventArtwork::imageFor($event, $loop->first ? 1400 : 900) }}" alt="" loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}">
+                            <img src="{{ EventArtwork::imageFor($event, $loop->first ? 1400 : 900) }}" alt="Banner for {{ $event->title }}" loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}">
                             <span class="directory-card-date"><strong>{{ $start->format('d') }}</strong>{{ strtoupper($start->format('M')) }}</span>
                             {{-- Live availability added by Module 2 - Event Registration (Gan Li Hui). --}}
                             @if ($availability = \App\Support\RegistrationAvailability::for($event))
                                 <span class="directory-card-flag is-{{ $availability->status }}">{{ $availability->label() }}</span>
                             @endif
+                            <span class="directory-card-overlay" aria-hidden="true">VIEW EVENT →</span>
                         </div>
                         <div class="directory-card-body">
                             <div class="directory-card-meta">

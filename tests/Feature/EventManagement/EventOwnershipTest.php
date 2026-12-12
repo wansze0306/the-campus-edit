@@ -21,6 +21,13 @@ class EventOwnershipTest extends TestCase
 {
     use BuildsEvents, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->stubAttendanceInformationApi();
+    }
+
     public function test_organiser_cannot_access_another_organisations_event_by_id(): void
     {
         $this->fakeUserInformationApi();

@@ -10,10 +10,16 @@
             <div class="eyebrow">
                 Event Management / {{ auth()->user()->isAdministrator() ? 'All organisations' : ($organisation?->name ?? 'No organisation') }}
             </div>
+            @php
+                $dashboardRole = auth()->user()->assignedRole;
+            @endphp
+            @if ($dashboardRole)
+                <p class="welcome-heading">{{ $dashboardRole->welcomeHeading() }}</p>
+            @endif
             <h1>The events desk<span>.</span></h1>
         </div>
         @can('create', App\Models\Event::class)
-            <a href="{{ route('manage.events.create') }}" class="btn">CREATE EVENT +</a>
+            <a href="{{ route('manage.events.create') }}" class="btn btn-with-icon">@include('partials.icon', ['name' => 'plus', 'size' => 15]) CREATE EVENT</a>
         @endcan
     </div>
 
@@ -41,7 +47,7 @@
             <h3>Your first issue starts here.</h3>
             <p>There are no events yet. Create a draft, add the details, and submit it for approval when it is ready.</p>
             @can('create', App\Models\Event::class)
-                <a href="{{ route('manage.events.create') }}" class="btn">CREATE YOUR FIRST EVENT</a>
+                <a href="{{ route('manage.events.create') }}" class="btn btn-with-icon">@include('partials.icon', ['name' => 'plus', 'size' => 15]) CREATE YOUR FIRST EVENT</a>
             @endcan
         </div>
     @else

@@ -24,6 +24,7 @@ class EventCrudTest extends TestCase
     {
         parent::setUp();
 
+        $this->stubAttendanceInformationApi();
         // Creating an event verifies the organiser through the User Information API.
         $this->fakeUserInformationApi();
     }

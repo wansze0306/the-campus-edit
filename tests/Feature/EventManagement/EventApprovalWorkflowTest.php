@@ -23,6 +23,13 @@ class EventApprovalWorkflowTest extends TestCase
 {
     use BuildsEvents, RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->stubAttendanceInformationApi();
+    }
+
     public function test_organiser_submits_and_administrator_approves(): void
     {
         $this->fakeUserInformationApi();
@@ -172,7 +179,9 @@ class EventApprovalWorkflowTest extends TestCase
             ->assertDontSee('SUBMIT FOR APPROVAL')->assertDontSee('EDIT EVENT')->assertDontSee('APPROVE AND PUBLISH');
 
         $this->actingAs($admin)->get(route('manage.events.show', $pending))
-            ->assertSee('APPROVE AND PUBLISH')->assertSee('REJECT');
+            ->assertSee('APPROVE AND PUBLISH')
+            ->assertSee('Approving publishes this event immediately.')
+            ->assertSee('REJECT');
 
         $this->actingAs($admin)->get(route('manage.events.show', $draft))->assertSee('PUBLISH NOW');
     }
