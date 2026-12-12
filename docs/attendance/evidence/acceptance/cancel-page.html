@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Browse every published campus event at TAR UMT.">
+            <meta name="robots" content="noindex, nofollow">
+        <title>Cancel registration — THE CAMPUS EDIT</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="http://127.0.0.1:8100/css/campus-app.css">
+    <link rel="stylesheet" href="http://127.0.0.1:8100/css/ui-polish.css">
+    <link rel="stylesheet" href="http://127.0.0.1:8100/css/events-public.css">
+
+    <link rel="stylesheet" href="http://127.0.0.1:8100/css/registrations.css">
+
+    <script id="browser-logger-active">
+(function() {
+    const ENDPOINT = 'http://127.0.0.1:8100/_boost/browser-logs';
+    const logQueue = [];
+    let flushTimeout = null;
+    const captureTypes = ["error","warning","info","log","debug","table"];
+
+    console.log('🔍 Browser logger active (MCP server detected). Posting to: ' + ENDPOINT);
+
+    // Store original console methods
+    const originalConsole = {
+        log: console.log,
+        debug: console.debug,
+        info: console.info,
+        error: console.error,
+        warn: console.warn,
+        table: console.table
+    };
+
+    // Walk own enumerable keys so JSON.stringify cannot auto-invoke a proxy fake toJSON (e.g. Livewire's `$wire`) and fire a real request.
+    function toSafeValue(value, seen) {
+        if (value === null || typeof value !== 'object') {
+            return value;
+        }
+        if (value instanceof Error) {
+            return { name: value.name, message: value.message, stack: value.stack };
+        }
+        // Date has no own enumerable keys, so the walk below would collapse it to {}.
+        if (value instanceof Date) {
+            return value.toISOString();
+        }
+        if (seen.has(value)) {
+            return '[Circular]';
+        }
+        seen.add(value);
+        if (Array.isArray(value)) {
+            return value.map((item) => toSafeValue(item, seen));
+        }
+        const plain = {};
+        for (const key of Object.keys(value)) {
+            if (key === 'toJSON') continue;
+            try {
+                plain[key] = toSafeValue(value[key], seen);
+            } catch (e) {
+                plain[key] = '[Unreadable]';
+            }
+        }
+        return plain;
+    }
+
+    // Helper to safely stringify values
+    function safeStringify(obj) {
+        return JSON.stringify(toSafeValue(obj, new WeakSet()));
+    }
+
+    // Normalize log type for consistency (e.g., 'warn' to 'warning')
+    function normalizeType(type) {
+        return type === 'warn' ? 'warning' : type;
+    }
+
+    // Determine if a log type should be captured based on configured levels
+    function shouldCapture(type) {
+        return captureTypes.includes(normalizeType(type));
+    }
+
+    // Batch and send logs
+    function flushLogs() {
+        if (logQueue.length === 0) return;
+
+        const batch = logQueue.splice(0, logQueue.length);
+
+        fetch(ENDPOINT, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ logs: batch })
+        }).catch(err => {
+            // Silently fail to avoid infinite loops
+            originalConsole.error('Failed to send logs:', err);
+        });
+    }
+
+    // Debounced flush (100ms)
+    function scheduleFlush() {
+        if (flushTimeout) clearTimeout(flushTimeout);
+        flushTimeout = setTimeout(flushLogs, 100);
+    }
+
+    // Intercept console methods
+    ['log', 'debug', 'info', 'error', 'warn', 'table'].forEach(method => {
+        console[method] = function(...args) {
+            // Call original method
+            originalConsole[method].apply(console, args);
+
+            // Capture log data
+            try {
+                if (!shouldCapture(method)) {
+                    return;
+                }
+
+                logQueue.push({
+                    type: method,
+                    timestamp: new Date().toISOString(),
+                    data: args.map(arg => {
+                        try {
+                            return typeof arg === 'object' ? JSON.parse(safeStringify(arg)) : arg;
+                        } catch (e) {
+                            return String(arg);
+                        }
+                    }),
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                });
+
+                scheduleFlush();
+            } catch (e) {
+                // Fail silently
+            }
+        };
+    });
+
+    // Global error handlers for uncaught errors
+    const originalOnError = window.onerror;
+    window.onerror = function boostErrorHandler(errorMsg, url, lineNumber, colNumber, error) {
+        try {
+            if (shouldCapture('error')) {
+                logQueue.push({
+                    type: 'uncaught_error',
+                    timestamp: new Date().toISOString(),
+                    data: [{
+                        message: errorMsg,
+                        filename: url,
+                        lineno: lineNumber,
+                        colno: colNumber,
+                        error: error ? {
+                            name: error.name,
+                            message: error.message,
+                            stack: error.stack
+                        } : null
+                    }],
+                    url: window.location.href,
+                    userAgent: navigator.userAgent
+                });
+
+                scheduleFlush();
+            }
+
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Call original handler if it exists
+        if (originalOnError && typeof originalOnError === 'function') {
+            return originalOnError(errorMsg, url, lineNumber, colNumber, error);
+        }
+
+        // Let the error continue to propagate
+        return false;
+    }
+    window.addEventListener('error', (event) => {
+        try {
+            if (!shouldCapture('error')) {
+                return false;
+            }
+
+            logQueue.push({
+                type: 'window_error',
+                timestamp: new Date().toISOString(),
+                data: [{
+                    message: event.message,
+                    filename: event.filename,
+                    lineno: event.lineno,
+                    colno: event.colno,
+                    error: event.error ? {
+                        name: event.error.name,
+                        message: event.error.message,
+                        stack: event.error.stack
+                    } : null
+                }],
+                url: window.location.href,
+                userAgent: navigator.userAgent
+            });
+
+            scheduleFlush();
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Let the error continue to propagate
+        return false;
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+        try {
+            if (!shouldCapture('error')) {
+                return false;
+            }
+
+            logQueue.push({
+                type: 'error',
+                timestamp: new Date().toISOString(),
+                data: [{
+                    message: 'Unhandled Promise Rejection',
+                    reason: toSafeValue(event.reason, new WeakSet())
+                }],
+                url: window.location.href,
+                userAgent: navigator.userAgent
+            });
+
+            scheduleFlush();
+        } catch (e) {
+            // Fail silently
+        }
+
+        // Let the rejection continue to propagate
+        return false;
+    });
+
+    // Flush on page unload
+    window.addEventListener('beforeunload', () => {
+        if (logQueue.length > 0) {
+            navigator.sendBeacon(ENDPOINT, JSON.stringify({ logs: logQueue }));
+        }
+    });
+})();
+</script>
+</head>
+<body class="public-page">
+
+<header class="public-header">
+    <div class="container public-nav">
+        <a href="http://127.0.0.1:8100" class="app-logo">THE CAMPUS EDIT.</a>
+
+        <nav class="public-links" aria-label="Main navigation">
+            <a href="http://127.0.0.1:8100" class="nav-with-icon" class=""><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></svg>
+ Home</a>
+            <a href="http://127.0.0.1:8100/events" class="nav-with-icon" class="" ><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+ All Events</a>
+            <a href="http://127.0.0.1:8100#timeline" class="nav-with-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+ Timeline</a>
+            <a href="http://127.0.0.1:8100#moments" class="nav-with-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>
+ Campus Life</a>
+        </nav>
+
+        <div class="public-account">
+                                                                <a href="http://127.0.0.1:8100/my/registrations" class="nav-with-icon" class="is-active"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v4h18v-4a2 2 0 0 0 0-6V5H3z"/><path d="M13 5v14"/></svg>
+ My Registrations</a>
+
+                    <a href="http://127.0.0.1:8100/my/attendance" class="nav-with-icon" class=""><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+ My Attendance</a>
+                                <a href="http://127.0.0.1:8100/profile" class="nav-with-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+ My Profile</a>
+                <form method="POST" action="http://127.0.0.1:8100/logout">
+                    <input type="hidden" name="_token" value="8432AW7pSrpfmUz3VNyBKjRjrDonah0DSyb7ljXN" autocomplete="off">                    <button type="submit" class="link-button nav-with-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+ LOG OUT</button>
+                </form>
+                    </div>
+    </div>
+</header>
+
+<main class="public-main">
+    <div class="container registration-page">
+    <a href="http://127.0.0.1:8100/my/registrations/7" class="text-link event-public-back link-with-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>
+ BACK TO MY REGISTRATION</a>
+
+    <article class="registration-cancel-page" aria-labelledby="cancel-heading">
+        <div class="eyebrow">CANCEL REGISTRATION</div>
+        <h1 id="cancel-heading">Cancel your seat<span>?</span></h1>
+
+        <dl class="registration-facts">
+            <div><dt>Event</dt><dd>Career Development Workshop</dd></div>
+            <div><dt>Date</dt><dd>Friday, 18 Dec 2026, 10:00 AM</dd></div>
+            <div><dt>Venue</dt><dd>Main Hall</dd></div>
+            <div><dt>Reference</dt><dd class="registration-code-inline">TCE-GPVB-6NGY-ZNN9</dd></div>
+        </dl>
+        <p class="event-public-tz">All times are in Malaysia Time (MYT, UTC+8).</p>
+
+        <section class="registration-consequences" aria-labelledby="consequences-heading">
+            <h2 id="consequences-heading">What happens if you cancel</h2>
+            <ul>
+                <li>Your registration and QR code will no longer be valid.</li>
+                <li>Your reserved seat will be released immediately to other students.</li>
+                <li>You may register again later, but only if seats are still available and registration is still open.</li>
+                <li>The cancellation is kept in your registration history.</li>
+            </ul>
+        </section>
+
+        <form method="POST" action="http://127.0.0.1:8100/my/registrations/7/cancel" class="registration-cancel-form">
+            <input type="hidden" name="_token" value="8432AW7pSrpfmUz3VNyBKjRjrDonah0DSyb7ljXN" autocomplete="off">            <label for="cancellation_reason">Reason (optional)</label>
+            <textarea id="cancellation_reason" name="cancellation_reason" maxlength="255" rows="3" placeholder="For example, a timetable clash"></textarea>
+
+            <div class="registration-actions is-inline">
+                <a href="http://127.0.0.1:8100/my/registrations/7" class="btn btn-with-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>
+ KEEP MY REGISTRATION</a>
+                <button type="submit" name="confirm_cancellation" value="1" class="btn btn-danger btn-with-icon" data-loading-text="CANCELLING"><svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+ CONFIRM CANCELLATION</button>
+            </div>
+        </form>
+    </article>
+</div>
+</main>
+
+<footer class="public-footer">
+    <div class="container public-footer-inner">
+        <span class="app-logo">THE CAMPUS EDIT.</span>
+        <span>Campus events at TAR UMT · All times are Malaysia Time (MYT, UTC+8)</span>
+        <span>© 2026 THE CAMPUS EDIT</span>
+    </div>
+</footer>
+
+<script src="http://127.0.0.1:8100/js/campus-app.js" defer></script>
+</body>
+</html>

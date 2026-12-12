@@ -1,21 +1,22 @@
 # Automated Test Inventory
 
-Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --list-tests`. Main suite (SQLite in memory, `php artisan test`): **330 tests**. Isolated MySQL suite (`php vendor/bin/phpunit -c phpunit.mysql.xml`, database `campus_event_system_testing` only): **5 tests**.
+Generated on 13 Dec 2026 (updated after Final Acceptance Gap Closure) from `phpunit --list-tests` / `php artisan test`. Main suite (SQLite in memory, `php artisan test`): **511 tests**. Isolated MySQL suite (`php artisan test -c phpunit.mysql.xml`, database `campus_event_system_testing` only): **10 tests**.
 
 ## Summary
 
 | Area | Owner | Files | Tests |
 | --- | --- | --- | --- |
 | Unit | Laravel default unit test | 1 | 1 |
-| EventManagement | Module 1 – Event Management (Lee Wan Sze) | 14 | 136 |
+| Attendance | Module 3 – Attendance Management (Lee Wen Bin) | 14 | 150 |
+| EventManagement | Module 1 – Event Management (Lee Wan Sze) | 14 | 137 |
 | EventRegistration | Module 2 – Event Registration (Gan Li Hui) | 11 | 100 |
 | Other (Feature root) | Shared / regression | 2 | 3 |
-| UserManagement | Module 4 – User Management (Rafael Hon Zhong Hang) | 6 | 48 |
-| WebServices | Web Services (provider and consumer tests, all modules) | 6 | 42 |
-| **Main suite total** | | 40 | **330** |
-| MySQL suite | Module 2 – Event Registration (Gan Li Hui) | 2 | 5 |
+| UserManagement | Module 4 – User Management (Rafael Hon Zhong Hang) | 7 | 53 |
+| WebServices | Web Services (provider and consumer tests, all modules) | 8 | 54 |
+| **Main suite total** | | 57 | **511** |
+| MySQL suite | Module 2 registration + Module 3 attendance concurrency | 3 | 10 |
 
-## Count reconciliation (308 → 330)
+## Count reconciliation (308 → 492)
 
 | Step | Change | Total |
 | --- | --- | --- |
@@ -25,12 +26,221 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 | Phase 3.1 | −1 `RegisterForEventTest`: `test_guest_sees_sign_in_prompt_on_event_page` and `test_signed_in_user_returning_from_login_lands_on_registration_panel` were replaced by `test_guest_sees_register_now_link_to_the_review_page`, because `GET /events/{event}/register` now renders the review page instead of redirecting to the event panel (covered by `RegistrationFlowTest`) | 328 |
 | Phase 3.1 | Renamed only (no count change): `CancelRegistrationTest::test_cancel_routes_reject_get_requests` → `test_get_on_the_cancel_url_only_shows_the_confirmation_page`; `CsrfProtectionTest::test_event_page_form_carries_the_session_token` → `test_review_page_form_carries_the_session_token` | 328 |
 | Phase 3.1 final acceptance review | +2 `RegistrationQrTest` (`test_verify_page_is_rate_limited`, `test_download_is_refused_to_guests_and_for_cancelled_registrations`) | 330 |
+| Phase 4.0 | Changed only (no count change): `EventInformationApiTest::test_index_filters_by_category_organisation_and_date` uses a fixed date | 330 |
+| Phase 4.1 | +10 `AttendanceSchemaTest` | 340 |
+| Phase 4.2 | +9 `AttendanceRecorderTest`, +13 `ManualAttendanceStrategyTest`, +21 `QrAttendanceStrategyTest` | 383 |
+| Phase 4.3 | +17 `AttendanceDashboardTest`, +16 `ManualCheckInTest`, +11 `AttendanceCorrectionTest` | 427 |
+| Phase 4.4 | +10 `StudentAttendanceQrTest`, +12 `QrScanHttpTest`, +4 `CancellationAttendanceGuardTest`, +1 `QrAttendanceStrategyTest` (`test_tokens_are_not_issued_before_the_check_in_window_opens`) | 454 |
+| Phase 4.5 | +7 `AttendanceInformationApiTest`, +5 `AttendanceServiceClientTest` | 466 |
+| Phase 4.6 | +2 `JsQrVendorTest`, +6 `StudentAttendanceExperienceTest` | 474 |
+| Phase 4.7 | +10 `AttendanceCsrfTest`, +8 `AttendanceThreatMatrixTest` | 492 |
+| Phase 4.7 MySQL | +5 `ParallelAttendanceTest` (SQLite suite unchanged; MySQL suite 5 → 10) | MySQL 10 |
+| M1/M2 enhancement | +5 `DuplicateEventTest`, +7 `ParticipantExportTest`; layout/attendance/registration assertions updated | 505 |
+| Full System UI/UX Final Polish | Assertion updates only (`HomepageEventsTest` gallery title link, `RegistrationFlowTest` media/KEEP button, `RegistrationQrTest` cancelled page vs nav SVG, QR scan START SCANNING label). Test count unchanged | 505 |
+| Full System Interactive UI Fixes | +1 `HomepageEventsTest::test_student_homepage_shows_my_attendance_navigation`; Poster Wall / timezone / nav regex assertions updated for native poster anchors and `aria-label` on `<nav>` | 506 |
+| Role-Based Visual Identity | +5 `RoleVisualIdentityTest` | 511 |
+| Final Acceptance Gap Closure | Assertion update only: `EventApprovalWorkflowTest::test_action_buttons_follow_the_current_state` expects approval hint + primary **APPROVE AND PUBLISH** label (count unchanged). Browser gaps closed on `campus_event_system_acceptance` | 511 |
 
 ## Unit — Laravel default unit test
 
 ### `Unit\ExampleTest` (1)
 
 - `test_that_true_is_true`
+
+## Attendance — Module 3 – Attendance Management (Lee Wen Bin)
+
+### `Feature\Attendance\AttendanceCsrfTest` (10)
+
+- `test_attendance_correction_with_valid_token_succeeds`
+- `test_attendance_correction_without_token_is_rejected_with_419`
+- `test_attendance_qr_refresh_with_valid_token_succeeds`
+- `test_attendance_qr_refresh_without_token_is_rejected_with_419`
+- `test_manual_check_in_with_valid_token_succeeds`
+- `test_manual_check_in_with_wrong_token_is_rejected_with_419`
+- `test_manual_check_in_without_token_is_rejected_with_419`
+- `test_qr_confirmation_with_valid_token_succeeds`
+- `test_qr_confirmation_without_token_is_rejected_with_419`
+- `test_registration_cancellation_without_token_is_rejected_with_419`
+
+### `Feature\Attendance\AttendanceCorrectionTest` (11)
+
+- `test_administrator_can_correct`
+- `test_already_corrected_check_in_cannot_be_corrected_again`
+- `test_attendance_of_another_event_cannot_be_reached_through_this_event`
+- `test_authorised_correction_voids_the_record_and_keeps_history`
+- `test_correction_form_requires_a_reason`
+- `test_correction_outside_the_check_in_window_is_refused`
+- `test_other_organisation_cannot_correct`
+- `test_participant_can_check_in_again_after_correction`
+- `test_reason_is_validated`
+- `test_records_page_lists_check_ins_with_a_correct_action`
+- `test_students_cannot_correct`
+
+### `Feature\Attendance\AttendanceDashboardTest` (18)
+
+- `test_administrator_can_open_any_event`
+- `test_attendance_and_status_filters`
+- `test_check_in_time_is_shown_in_malaysia_time`
+- `test_dashboard_shows_event_details_and_real_figures`
+- `test_event_page_links_to_attendance_for_the_owner`
+- `test_guests_are_sent_to_sign_in`
+- `test_inactive_organisation_receives_not_found`
+- `test_invalid_filters_are_rejected`
+- `test_manual_check_in_tab_and_quick_link_target_the_participants_section`
+- `test_other_organisation_receives_not_found`
+- `test_participant_list_is_paginated_at_25`
+- `test_participant_names_are_cached_between_page_views`
+- `test_participant_names_come_from_the_user_api_without_other_personal_data`
+- `test_registration_api_failure_is_handled_gracefully`
+- `test_search_by_participant_name_or_registration_reference`
+- `test_students_cannot_open_organiser_pages`
+- `test_unpublished_event_shows_a_notice_instead_of_participants`
+- `test_user_api_failure_shows_a_placeholder_and_is_not_cached`
+
+### `Feature\Attendance\AttendanceThreatMatrixTest` (8)
+
+- `test_forged_hmac_signature_is_rejected`
+- `test_idor_and_guest_access_are_blocked_on_manage_and_student_routes`
+- `test_incorrect_signing_secret_is_rejected`
+- `test_invalid_format_registration_qr_unknown_and_revoked_tokens_are_rejected`
+- `test_modified_nonce_and_expiration_are_rejected`
+- `test_replay_expired_and_post_correction_reuse_are_rejected`
+- `test_token_for_another_event_is_rejected`
+- `test_token_reuse_after_registration_cancellation_is_rejected`
+
+### `Feature\Attendance\AttendanceRecorderTest` (9)
+
+- `test_a_request_cannot_run_on_another_methods_strategy`
+- `test_both_strategies_follow_the_common_contract`
+- `test_container_injects_both_concrete_strategies`
+- `test_for_method_selects_the_injected_strategy_by_its_method`
+- `test_recorder_delegates_to_the_selected_strategy`
+- `test_recording_without_a_strategy_is_rejected`
+- `test_selecting_a_strategy_does_not_change_the_shared_recorder`
+- `test_strategies_receive_their_collaborators_from_the_container`
+- `test_unknown_method_is_rejected`
+
+### `Feature\Attendance\AttendanceSchemaTest` (10)
+
+- `test_attended_registrations_cannot_be_deleted`
+- `test_foreign_keys_are_enforced`
+- `test_nonce_hashes_are_unique`
+- `test_one_qr_token_can_back_only_one_attendance`
+- `test_only_one_current_attendance_per_registration`
+- `test_relations_match_the_entity_class_diagram`
+- `test_tables_have_the_designed_columns_and_no_event_id`
+- `test_times_are_stored_in_utc_and_shown_in_malaysia_time`
+- `test_token_usability_follows_consumption_revocation_and_expiry`
+- `test_voided_attendances_are_kept_beside_the_current_one`
+
+### `Feature\Attendance\CancellationAttendanceGuardTest` (4)
+
+- `test_cancel_confirmation_page_is_blocked_after_check_in`
+- `test_cancellation_is_refused_after_check_in`
+- `test_registration_page_hides_cancel_after_check_in`
+- `test_successful_cancellation_revokes_unused_attendance_tokens`
+
+### `Feature\Attendance\JsQrVendorTest` (2)
+
+- `test_jsqr_is_vendored_locally_with_apache_licence_files`
+- `test_scanner_page_loads_the_local_jsqr_asset_without_a_cdn`
+
+### `Feature\Attendance\ManualAttendanceStrategyTest` (13)
+
+- `test_a_manual_request_needs_a_registration_id`
+- `test_a_voided_check_in_allows_a_new_one`
+- `test_cancellation_after_the_api_check_is_caught_on_the_locked_row`
+- `test_cancelled_registration_is_rejected`
+- `test_check_in_window_closes_exactly_when_the_event_ends`
+- `test_check_in_window_opens_exactly_sixty_minutes_before_the_start`
+- `test_duplicate_check_in_is_rejected`
+- `test_early_window_is_configurable`
+- `test_locks_event_before_registration`
+- `test_records_a_manual_check_in`
+- `test_registration_service_outage_is_handled_safely`
+- `test_unpublished_event_is_not_eligible`
+- `test_unregistered_participant_is_rejected`
+
+### `Feature\Attendance\ManualCheckInTest` (16)
+
+- `test_administrator_can_check_in_for_any_event`
+- `test_cancelled_registration_is_rejected`
+- `test_check_in_after_the_event_ends_is_rejected`
+- `test_check_in_before_the_window_opens_is_rejected`
+- `test_duplicate_check_in_is_rejected`
+- `test_manual_check_in_succeeds_through_the_strategy`
+- `test_other_organisation_cannot_check_in`
+- `test_registration_api_failure_is_reported_without_recording`
+- `test_registration_id_is_required`
+- `test_review_page_explains_why_a_cancelled_registration_cannot_check_in`
+- `test_review_page_for_a_registration_of_another_event_is_not_found`
+- `test_review_page_shows_participant_event_and_eligibility`
+- `test_students_cannot_check_anyone_in_including_themselves`
+- `test_success_result_is_shown_on_the_dashboard`
+- `test_unpublished_event_is_rejected`
+- `test_unregistered_participant_is_rejected`
+
+### `Feature\Attendance\QrAttendanceStrategyTest` (22)
+
+- `test_consumed_nonce_cannot_be_reused_even_after_a_correction`
+- `test_consumption_is_rechecked_on_the_locked_token_row`
+- `test_expired_token_is_rejected_after_the_ttl`
+- `test_failed_insert_rolls_back_the_token_consumption`
+- `test_forged_signature_is_rejected`
+- `test_key_is_derived_from_app_key_when_no_secret_is_set`
+- `test_locks_event_then_registration_then_token`
+- `test_modified_nonce_or_expiry_is_rejected`
+- `test_payload_is_signed_opaque_and_free_of_personal_data`
+- `test_registration_cancelled_after_issue_is_rejected_and_token_kept`
+- `test_registration_qr_is_never_accepted_as_attendance`
+- `test_replaced_token_is_revoked`
+- `test_replayed_token_is_rejected`
+- `test_short_explicit_secret_is_refused`
+- `test_token_for_another_event_is_rejected`
+- `test_token_signed_with_another_secret_is_rejected`
+- `test_tokens_are_not_issued_after_the_event_or_after_check_in`
+- `test_tokens_are_not_issued_before_the_check_in_window_opens`
+- `test_tokens_are_only_issued_to_the_owner_of_an_active_registration`
+- `test_ttl_is_configurable`
+- `test_unknown_nonce_is_rejected`
+- `test_valid_qr_records_attendance_and_consumes_the_token`
+
+### `Feature\Attendance\QrScanHttpTest` (12)
+
+- `test_administrator_can_scan_for_any_event`
+- `test_cancelled_registration_is_rejected_without_consuming`
+- `test_confirmation_consumes_the_token_once_and_records_qr_attendance`
+- `test_confirmation_requires_explicit_confirm_flag`
+- `test_expired_unknown_revoked_and_registration_qr_are_rejected`
+- `test_forged_and_modified_payloads_are_rejected_on_preview_and_confirm`
+- `test_html_confirmation_shows_malaysia_time_flash`
+- `test_scanner_page_explains_https_and_manual_fallback`
+- `test_simultaneous_reuse_records_only_one_attendance`
+- `test_students_and_other_organisations_cannot_use_the_scanner`
+- `test_token_for_another_event_is_rejected`
+- `test_valid_preview_shows_the_participant_without_consuming_the_token`
+
+### `Feature\Attendance\StudentAttendanceExperienceTest` (6)
+
+- `test_another_student_cannot_open_my_attendance_of_someone_else_via_qr_route`
+- `test_attendance_qr_page_shows_event_details_countdown_and_banner_slot`
+- `test_guest_is_sent_to_sign_in_for_my_attendance`
+- `test_my_attendance_lists_only_the_students_own_records_with_status`
+- `test_not_checked_in_registration_shows_attendance_qr_link`
+- `test_registration_confirmation_shows_check_in_details_in_malaysia_time`
+
+### `Feature\Attendance\StudentAttendanceQrTest` (10)
+
+- `test_already_checked_in_student_sees_a_clear_message`
+- `test_another_student_cannot_open_or_refresh_the_qr_page`
+- `test_cancelled_registration_has_no_attendance_qr`
+- `test_guest_is_sent_to_sign_in`
+- `test_owner_sees_a_signed_attendance_qr_with_countdown_and_malaysia_time`
+- `test_payload_contains_no_personal_information`
+- `test_qr_is_not_issued_outside_the_check_in_window`
+- `test_refresh_issues_a_new_token_and_revokes_the_previous_one`
+- `test_registration_page_links_to_the_attendance_qr`
+- `test_unpublished_event_has_no_attendance_qr`
 
 ## EventManagement — Module 1 – Event Management (Lee Wan Sze)
 
@@ -62,6 +272,14 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 - `test_invalid_transitions_over_http_are_refused`
 - `test_cancelling_requires_a_reason_and_is_final`
 - `test_action_buttons_follow_the_current_state`
+
+### `Feature\EventManagement\DuplicateEventTest` (5)
+
+- `test_administrator_can_duplicate_an_event_as_draft`
+- `test_organiser_can_duplicate_own_organisation_event`
+- `test_cross_organisation_duplication_is_rejected`
+- `test_students_and_guests_cannot_duplicate`
+- `test_manage_show_offers_duplicate_action`
 
 ### `Feature\EventManagement\EventCrudTest` (12)
 
@@ -126,12 +344,13 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 - `test_state_specific_behaviour`
 - `test_unknown_status_value_is_rejected`
 
-### `Feature\EventManagement\HomepageEventsTest` (5)
+### `Feature\EventManagement\HomepageEventsTest` (6)
 
 - `test_published_upcoming_events_appear_in_gallery_and_timeline`
 - `test_unpublished_past_and_cancelled_events_are_not_shown`
 - `test_original_editorial_content_is_kept_when_nothing_is_published`
 - `test_homepage_design_features_are_preserved_with_database_events`
+- `test_student_homepage_shows_my_attendance_navigation`
 - `test_manage_events_link_is_shown_only_to_organisers_and_administrators`
 
 ### `Feature\EventManagement\OrganisationManagementTest` (10)
@@ -239,6 +458,16 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 
 - `test_student_sees_my_registrations_link_before_profile`
 - `test_guests_and_non_students_do_not_see_the_link`
+
+### `Feature\EventRegistration\ParticipantExportTest` (7)
+
+- `test_authorised_export_succeeds_with_expected_columns`
+- `test_export_respects_status_filter_and_is_not_paginated`
+- `test_guest_student_and_cross_organisation_exports_are_rejected`
+- `test_csv_formula_injection_is_prevented`
+- `test_invalid_event_id_is_rejected`
+- `test_api_name_lookup_failure_is_handled_safely`
+- `test_participants_page_shows_export_and_statistics`
 
 ### `Feature\EventRegistration\ParticipantListTest` (5)
 
@@ -384,6 +613,14 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 - `test_session_id_is_regenerated_on_login`
 - `test_authenticated_users_cannot_open_guest_pages`
 
+### `Feature\UserManagement\RoleVisualIdentityTest` (5)
+
+- `test_login_page_shows_informational_role_cards_without_selection_controls`
+- `test_guest_home_and_public_pages_never_show_authenticated_role_identity`
+- `test_each_authenticated_role_sees_matching_icon_label_and_welcome_header`
+- `test_profile_shows_role_identity_and_rejects_self_role_change`
+- `test_role_presentation_uses_eloquent_role_identifiers_not_hardcoded_ids`
+
 ### `Feature\UserManagement\HomepageNavigationTest` (9)
 
 - `test_guest_sees_sections_sign_in_and_explore_events`
@@ -427,6 +664,24 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 - `test_product_specific_rules_apply_to_administrators`
 
 ## WebServices — Web Services (provider and consumer tests, all modules)
+
+### `Feature\WebServices\AttendanceInformationApiTest` (7)
+
+- `test_successful_attendance_response_uses_the_ifa_envelope_and_registration_api_count`
+- `test_voided_records_are_excluded_from_the_active_list_and_count`
+- `test_pagination_is_validated_and_applied`
+- `test_unknown_and_unpublished_events_return_fail`
+- `test_api_key_and_request_identifier_are_required`
+- `test_response_never_exposes_emails_passwords_or_qr_secrets`
+- `test_registration_service_failure_returns_an_error_envelope`
+
+### `Feature\WebServices\AttendanceServiceClientTest` (5)
+
+- `test_client_sends_an_authenticated_http_request_and_parses_success`
+- `test_organiser_event_detail_displays_api_summary_without_hardcoded_or_local_counts`
+- `test_api_unavailable_state_is_shown_gracefully`
+- `test_guests_and_students_do_not_see_the_attendance_summary`
+- `test_other_organisation_does_not_trigger_the_attendance_api`
 
 ### `Feature\WebServices\EventInformationApiTest` (10)
 
@@ -490,12 +745,22 @@ Generated on 12 Dec 2026 (Phase 3.1 final acceptance review) from `phpunit --lis
 
 ## MySQL suite
 
-### `MySql\ParallelRegistrationTest` (2)
+Database guard: `campus_event_system_testing` only (`MySqlTestCase` + workers).
+
+### `MySql\ParallelAttendanceTest` (5) — Module 3
+
+- `test_a_qr_replay_race_records_exactly_one_attendance`
+- `test_b_manual_versus_qr_race_keeps_one_active_attendance`
+- `test_c_cancellation_versus_check_in_race_stays_consistent`
+- `test_d_correction_versus_recheckin_preserves_active_marker_uniqueness`
+- `test_e_database_integrity_foreign_keys_unique_indexes_and_utc_storage`
+
+### `MySql\ParallelRegistrationTest` (2) — Module 2
 
 - `test_a_ten_students_race_for_one_seat`
 - `test_b_same_student_submits_twice_at_once`
 
-### `MySql\RegistrationStorageTest` (3)
+### `MySql\RegistrationStorageTest` (3) — Module 2
 
 - `test_registrations_table_matches_the_migration`
 - `test_registration_locks_the_event_row_with_for_update`

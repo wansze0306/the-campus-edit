@@ -4,6 +4,18 @@ Author: Rafael Hon Zhong Hang (shared web service infrastructure and Module 4)
 
 This document defines the RESTful JSON web services exchanged between the four modules of the Campus Event Management and Registration System. Each section is added when the corresponding service is implemented.
 
+### Module integration overview (five APIs)
+
+| # | API | Protocol / function | Provider (source) | Consumer (target) | URL |
+| --- | --- | --- | --- | --- | --- |
+| 1 | User Information API | HTTP GET — look up one user by ID | Module 4 — User Management (Rafael Hon Zhong Hang) | Module 1 — Event Management (organiser verification); Module 2 — Event Registration (student verification); Module 3 — Attendance (participant names) | `GET /api/v1/users/{userID}` |
+| 2 | Event Information API | HTTP GET — list or show published/cancelled events | Module 1 — Event Management (Lee Wan Sze) | Module 2 — Event Registration (event eligibility before register) | `GET /api/v1/events`, `GET /api/v1/events/{eventID}` |
+| 3 | Registration Information API | HTTP GET — registrations of one event | Module 2 — Event Registration (Gan Li Hui) | Module 3 — Attendance (verify registration / dashboard / `registeredCount` for Attendance API) | `GET /api/v1/events/{eventID}/registrations` |
+| 4 | Registration History API | HTTP GET — registrations of one user | Module 2 — Event Registration (Gan Li Hui) | Module 4 — User Management (profile history panel) | `GET /api/v1/users/{userID}/registrations` |
+| 5 | Attendance Information API | HTTP GET — attendance summary and records of one event | Module 3 — Attendance Management (Lee Wen Bin) | Module 1 — Event Management (organiser event detail summary) | `GET /api/v1/events/{eventID}/attendance` |
+
+All five APIs use the shared IFA envelope (`S` / `F` / `E`), `X-API-KEY`, and `requestID` or `timestamp`. Consumers call them over real HTTP through `App\Services\Api\*ServiceClient` classes; no module may query another module's controllers or tables directly for these contracts.
+
 ## 1. Common Rules (all services)
 
 | Item | Rule |
@@ -317,6 +329,7 @@ php artisan services:event-info      # upcoming published events
 php artisan services:event-info 4    # one event
 php artisan services:registration-info 4         # registrations of event 4
 php artisan services:registration-info --user=3  # registration history of user 3
+php artisan services:attendance-info 4           # attendance summary of event 4
 ```
 
 Automated tests: provider tests call the routes directly; consumer tests use `Http::fake()` with `Http::preventStrayRequests()` so no real network call is made.
@@ -467,3 +480,122 @@ Author: Gan Li Hui (Module 2 — Event Registration)
 ```
 
 An unknown `userID` returns `F` with HTTP 404 (`"User 999 was not found."`). If the API is unavailable, the profile page shows "Your registration history is temporarily unavailable." and the rest of the page still works.
+
+## 7. Attendance Information API
+
+Author: Lee Wen Bin (Module 3 — Attendance Management)
+
+| Item | Value |
+| --- | --- |
+| Protocol | HTTP/1.1, RESTful, JSON |
+| Function name | Get Event Attendance |
+| Description | Returns the attendance summary and the current (non-voided) check-in records of one event. `registeredCount` is taken from the Registration Information API over real HTTP; it is never invented locally. |
+| Source module (provider) | Module 3 — Attendance Management (Lee Wen Bin) |
+| Target module (consumer) | Module 1 — Event Management (attendance summary on the organiser event detail page) |
+| Endpoint URL | `/api/v1/events/{eventID}/attendance` |
+| HTTP method | `GET` |
+| Provider code | `App\Http\Controllers\Api\V1\AttendanceInfoController@index`, `App\Http\Resources\AttendanceInfoResource` |
+| Consumer code | `App\Services\Api\AttendanceServiceClient::getEventAttendance()`, used by `EventController@show`; live check `php artisan services:attendance-info {eventID}` |
+
+Visibility rule: same as the Event and Registration Information APIs — only `published` and `cancelled` events are answered; other events return `F` 404. Privacy rule: no names, emails, passwords, QR secrets or nonce values are returned. Voided (corrected) attendance rows are excluded from the list and from `checkedInCount`.
+
+### 7.1 Request parameters
+
+| Field | Location | Type | Mandatory | Description |
+| --- | --- | --- | --- | --- |
+| `eventID` | Path | Integer | Mandatory | ID of the event |
+| `X-API-KEY` | Header | String | Mandatory | Shared API key |
+| `requestID` / `timestamp` | Query or `X-Request-ID` header | String | One of them mandatory | See section 1.1 |
+| `perPage` | Query | Integer 1–100 | Optional | Default 50 |
+| `page` | Query | Integer ≥ 1 | Optional | Default 1 |
+
+### 7.2 Response `data` fields (when `status` = `S`)
+
+| Field | Type | Mandatory | Description |
+| --- | --- | --- | --- |
+| `event.eventID` | Integer | Mandatory | Event ID |
+| `event.title` | String | Mandatory | Event title |
+| `event.status` | String | Mandatory | `published` or `cancelled` |
+| `event.capacity` | Integer | Mandatory | Seats offered |
+| `summary.registeredCount` | Integer | Mandatory | Active registrations from the Registration Information API |
+| `summary.checkedInCount` | Integer | Mandatory | Current (non-voided) attendance records |
+| `summary.remainingCount` | Integer | Mandatory | `max(0, registeredCount - checkedInCount)` |
+| `summary.attendanceRate` | Number | Mandatory | Percentage to one decimal place (`0` when nobody is registered) |
+| `attendances[]` | Array | Mandatory | Current attendance objects (section 7.3), newest first |
+| `pagination` | Object | Mandatory | `currentPage`, `perPage`, `total`, `lastPage` |
+
+### 7.3 Attendance object
+
+| Field | Type | Mandatory | Description |
+| --- | --- | --- | --- |
+| `attendanceID` | Integer | Mandatory | Attendance ID |
+| `registrationID` | Integer | Mandatory | Registration ID |
+| `registrationCode` | String | Mandatory | Public registration code |
+| `userID` | Integer | Mandatory | Participant user ID (use the User Information API for the name) |
+| `attendanceMethod` | String | Mandatory | `manual` or `qr` |
+| `checkedInAt` | String (ISO 8601, UTC `Z`) | Mandatory | Check-in time |
+| `checkedInBy` | Integer | Mandatory | User ID of the organiser or administrator who recorded the check-in |
+
+### 7.4 Examples
+
+Request:
+
+```http
+GET /api/v1/events/4/attendance?requestID=DEMO-ATT-001&perPage=50 HTTP/1.1
+Host: 127.0.0.1:8001
+Accept: application/json
+X-API-KEY: <SERVICE_API_KEY>
+```
+
+Successful response (HTTP 200):
+
+```json
+{
+  "status": "S",
+  "timestamp": "2026-12-12T03:00:00+00:00",
+  "requestID": "DEMO-ATT-001",
+  "message": "Attendance information retrieved successfully.",
+  "data": {
+    "event": { "eventID": 4, "title": "Career Development Workshop", "status": "published", "capacity": 80 },
+    "summary": { "registeredCount": 40, "checkedInCount": 12, "remainingCount": 28, "attendanceRate": 30.0 },
+    "attendances": [
+      {
+        "attendanceID": 9,
+        "registrationID": 1,
+        "registrationCode": "TCE-7KQM-3XPA-9HRT",
+        "userID": 3,
+        "attendanceMethod": "qr",
+        "checkedInAt": "2026-12-12T02:15:00Z",
+        "checkedInBy": 2
+      }
+    ],
+    "pagination": { "currentPage": 1, "perPage": 50, "total": 12, "lastPage": 1 }
+  }
+}
+```
+
+Failed response (HTTP 404, unknown or unpublished event):
+
+```json
+{
+  "status": "F",
+  "timestamp": "2026-12-12T03:00:00+00:00",
+  "requestID": "DEMO-ATT-404",
+  "message": "Event 999 was not found.",
+  "data": null
+}
+```
+
+Error response (HTTP 503, Registration Information API unavailable):
+
+```json
+{
+  "status": "E",
+  "timestamp": "2026-12-12T03:00:00+00:00",
+  "requestID": "DEMO-ATT-503",
+  "message": "The Registration Information service is currently unavailable.",
+  "data": null
+}
+```
+
+If the Attendance Information API is unavailable, Module 1's organiser event detail page shows "Attendance figures are temporarily unavailable." and the rest of the page still works. The API key is never sent to the browser.

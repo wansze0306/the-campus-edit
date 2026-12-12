@@ -1,0 +1,7 @@
+MAIN	campus_event_system
+users	5
+events	11
+registrations	5
+attendances	1
+tokens	3
+migrations	19
