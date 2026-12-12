@@ -20,7 +20,11 @@ class AuthenticationTest extends TestCase
 
     public function test_login_and_register_pages_render(): void
     {
-        $this->get(route('login'))->assertOk()->assertSee('Welcome back');
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Welcome back')
+            ->assertSee('Four roles on campus.')
+            ->assertSee('Remember me');
         $this->get(route('register'))->assertOk()->assertSee('CREATE MY ACCOUNT');
     }
 

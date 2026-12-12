@@ -8,9 +8,15 @@
     <div class="page-heading">
         <div>
             <div class="eyebrow">Administration / Users</div>
+            @php
+                $adminRole = auth()->user()->assignedRole;
+            @endphp
+            @if ($adminRole)
+                <p class="welcome-heading">{{ $adminRole->welcomeHeading() }}</p>
+            @endif
             <h1>User management<span>.</span></h1>
         </div>
-        <a href="{{ route('admin.users.create') }}" class="btn">CREATE ACCOUNT +</a>
+        <a href="{{ route('admin.users.create') }}" class="btn btn-with-icon">@include('partials.icon', ['name' => 'plus', 'size' => 15]) CREATE ACCOUNT</a>
     </div>
 
     @if ($errors->any())
@@ -35,7 +41,7 @@
                 @endforeach
             </select>
         </div>
-        <button type="submit" class="btn">FILTER</button>
+        <button type="submit" class="btn btn-with-icon">@include('partials.icon', ['name' => 'filter', 'size' => 14]) FILTER</button>
     </form>
 
     <div class="table-wrap">
@@ -54,7 +60,7 @@
                     <tr>
                         <td>{{ $user->name }}</td>
                         <td class="td-muted">{{ $user->email }}</td>
-                        <td><span class="role-badge role-{{ $user->assignedRole?->name }}">{{ $user->assignedRole?->label }}</span></td>
+                        <td>@include('partials.role-badge', ['role' => $user->assignedRole, 'size' => 12])</td>
                         <td class="td-muted">{{ $user->created_at?->campus()->format('d M Y') }}</td>
                         <td>
                             @can('updateRole', $user)
@@ -67,7 +73,7 @@
                                             <option value="{{ $role->id }}" @selected($user->role_id === $role->id)>{{ $role->label }}</option>
                                         @endforeach
                                     </select>
-                                    <button type="submit" class="btn btn-small">UPDATE</button>
+                                    <button type="submit" class="btn btn-small btn-with-icon">@include('partials.icon', ['name' => 'check', 'size' => 12]) UPDATE</button>
                                 </form>
                             @else
                                 <span class="td-muted">This is your account</span>

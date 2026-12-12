@@ -17,6 +17,31 @@
         <p>Keep your details up to date so organisers can reach you about the events you join.</p>
     </div>
 
+    @if ($user->assignedRole)
+        <section class="role-identity-card role-{{ $user->assignedRole->name }}" aria-labelledby="role-identity-heading" style="margin-bottom: 24px;">
+            <div class="role-identity-head">
+                <div class="role-identity-mark" aria-hidden="true">
+                    @include('partials.icon', ['name' => $user->assignedRole->icon(), 'size' => 22])
+                </div>
+                <div>
+                    <div class="eyebrow">Role identity</div>
+                    <h3 id="role-identity-heading">{{ $user->name }}</h3>
+                </div>
+            </div>
+            <div class="role-identity-meta">
+                <div><strong>Email</strong> · {{ $user->email }}</div>
+                <div>
+                    <strong>Role</strong> ·
+                    @include('partials.role-badge', ['role' => $user->assignedRole, 'size' => 12])
+                </div>
+                @if ($user->organisation)
+                    <div><strong>Organisation</strong> · {{ $user->organisation->name }}</div>
+                @endif
+                <p class="field-hint" style="margin: 0;">Your role is assigned by an administrator and cannot be changed here.</p>
+            </div>
+        </section>
+    @endif
+
     <div class="grid-two">
 
         <section class="card" aria-labelledby="details-heading">
@@ -43,13 +68,7 @@
                     @enderror
                 </div>
 
-                <div class="form-group">
-                    <label>Role</label>
-                    <p><span class="role-badge role-{{ $user->assignedRole?->name }}">{{ $user->assignedRole?->label }}</span></p>
-                    <p class="field-hint">Roles can only be changed by an administrator.</p>
-                </div>
-
-                <button type="submit" class="btn">SAVE CHANGES</button>
+                <button type="submit" class="btn btn-with-icon">@include('partials.icon', ['name' => 'check', 'size' => 15]) SAVE CHANGES</button>
             </form>
         </section>
 
@@ -89,7 +108,7 @@
                     <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required>
                 </div>
 
-                <button type="submit" class="btn">UPDATE PASSWORD</button>
+                <button type="submit" class="btn btn-with-icon">@include('partials.icon', ['name' => 'shield', 'size' => 15]) UPDATE PASSWORD</button>
             </form>
         </section>
 

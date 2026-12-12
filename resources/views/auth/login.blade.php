@@ -121,6 +121,30 @@
     </div>
 
 
+    <section class="auth-role-guide" aria-labelledby="role-guide-heading">
+        <div class="auth-role-guide-intro">
+            <p class="auth-role-guide-eyebrow">ACCOUNT TYPES</p>
+            <h3 id="role-guide-heading">Four roles on campus.</h3>
+            <p>
+                Accounts are assigned by the university. These cards explain what each
+                role can do — they are informational only and do not change your access.
+            </p>
+        </div>
+
+        <div class="auth-role-grid">
+            @foreach (\App\Models\Role::guideCatalogue() as $guideRole)
+                <article class="auth-role-card role-{{ $guideRole['name'] }}">
+                    <div class="auth-role-icon" aria-hidden="true">
+                        @include('partials.icon', ['name' => $guideRole['icon'], 'size' => 18])
+                    </div>
+                    <h4>{{ $guideRole['label'] }}</h4>
+                    <p>{{ $guideRole['description'] }}</p>
+                </article>
+            @endforeach
+        </div>
+    </section>
+
+
     <div class="auth-footer">
         © 2026 THE CAMPUS EDIT · TAR UMT
     </div>

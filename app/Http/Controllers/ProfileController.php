@@ -22,7 +22,7 @@ class ProfileController extends Controller
 {
     public function edit(Request $request, RegistrationServiceClient $registrations): View
     {
-        $user = $request->user()->load('assignedRole');
+        $user = $request->user()->load(['assignedRole', 'organisation']);
 
         return view('profile.edit', [
             'user' => $user,

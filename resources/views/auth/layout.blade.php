@@ -151,8 +151,83 @@
 
         .auth-card {
             width: 100%;
-            max-width: 430px;
+            max-width: 520px;
             padding-top: 35px;
+        }
+
+        .auth-role-guide {
+            margin-top: 36px;
+            padding-top: 28px;
+            border-top: 1px solid var(--line);
+        }
+
+        .auth-role-guide-eyebrow {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .auth-role-guide-intro h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -.5px;
+            margin: 10px 0 8px;
+        }
+
+        .auth-role-guide-intro p {
+            font-size: 11px;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .auth-role-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .auth-role-card {
+            padding: 14px 14px 16px;
+            border: 1px solid var(--line);
+            background: #FAFAF8;
+        }
+
+        .auth-role-card.role-student .auth-role-icon { background: #F4F1EA; }
+        .auth-role-card.role-club_representative .auth-role-icon { background: #EEF2EA; color: #44573A; }
+        .auth-role-card.role-external_organisation .auth-role-icon { background: #F0F0EC; }
+        .auth-role-card.role-administrator .auth-role-icon { background: #F8ECEA; color: #8C433A; }
+
+        .auth-role-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            margin-bottom: 10px;
+            border: 1px solid var(--line);
+            color: var(--dark);
+        }
+
+        .auth-role-card h4 {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            margin-bottom: 6px;
+        }
+
+        .auth-role-card p {
+            font-size: 10px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .ui-icon {
+            display: inline-block;
+            vertical-align: -0.2em;
+            flex-shrink: 0;
         }
 
         .auth-eyebrow {
@@ -368,6 +443,16 @@
 
             .auth-card {
                 max-width: 520px;
+            }
+
+            .auth-role-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .auth-role-grid {
+                grid-template-columns: 1fr;
             }
         }
 

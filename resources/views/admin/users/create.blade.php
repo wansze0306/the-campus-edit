@@ -60,8 +60,8 @@
                 <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required>
             </div>
 
-            <button type="submit" class="btn">CREATE ACCOUNT</button>
-            &nbsp; <a href="{{ route('admin.users.index') }}" class="td-muted">Cancel</a>
+            <button type="submit" class="btn btn-with-icon">@include('partials.icon', ['name' => 'plus', 'size' => 15]) CREATE ACCOUNT</button>
+            &nbsp; <a href="{{ route('admin.users.index') }}" class="td-muted link-with-icon">@include('partials.icon', ['name' => 'arrow-left', 'size' => 13]) Cancel</a>
         </form>
     </section>
 

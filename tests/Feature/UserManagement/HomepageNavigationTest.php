@@ -29,7 +29,7 @@ class HomepageNavigationTest extends TestCase
     {
         $response->assertOk();
 
-        preg_match('/<nav class="navigation">(.*?)<\/nav>/s', $response->getContent(), $matches);
+        preg_match('/<nav class="navigation"[^>]*>(.*?)<\/nav>/s', $response->getContent(), $matches);
 
         $this->assertNotEmpty($matches, 'Header navigation not found.');
 
@@ -54,6 +54,8 @@ class HomepageNavigationTest extends TestCase
         $this->assertStringNotContainsString('My Profile', $nav);
         $this->assertStringNotContainsString('Log Out', $nav);
         $this->assertStringNotContainsString('User Management', $nav);
+        $this->assertStringNotContainsString('class="role-nav-identity"', $nav);
+        $this->assertStringNotContainsString('class="role-badge', $nav);
     }
 
     public function test_sign_in_page_links_to_registration(): void
@@ -71,6 +73,9 @@ class HomepageNavigationTest extends TestCase
         $this->assertStringContainsString('href="'.route('profile.edit').'"', $nav);
         $this->assertStringContainsString('My Profile', $nav);
         $this->assertStringContainsString('Log Out', $nav);
+        $this->assertStringContainsString('role-nav-identity', $nav);
+        $this->assertStringContainsString('role-badge role-student', $nav);
+        $this->assertStringContainsString('data-icon="graduation-cap"', $nav);
         $this->assertStringNotContainsString('Sign In', $nav);
         $this->assertStringNotContainsString($this->exploreCta(), $nav);
         $this->assertStringNotContainsString('User Management', $nav);
