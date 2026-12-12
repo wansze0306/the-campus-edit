@@ -132,7 +132,9 @@ class EventInformationApiTest extends TestCase
         Event::factory()->published()->forOrganisation($club)->create([
             'event_category_id' => $workshop->id, 'title' => 'Match', 'start_at' => $start, 'end_at' => $start->copy()->addHour(),
         ]);
-        Event::factory()->published()->create(['title' => 'Other Category']);
+        // Fixed date outside the from/to window below (added by Module 3: the random factory date made this test flaky).
+        $otherStart = now()->addDays(35);
+        Event::factory()->published()->create(['title' => 'Other Category', 'start_at' => $otherStart, 'end_at' => $otherStart->copy()->addHour()]);
 
         $this->api('/api/v1/events?requestID=EVT-020&category=workshop')
             ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.events.0.title', 'Match');

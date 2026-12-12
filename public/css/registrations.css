@@ -20,6 +20,9 @@
 .registration-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .registration-seats { font-size: 13px; color: var(--muted); }
 .registration-seats strong { font-family: var(--numbers); font-size: 30px; font-weight: 500; color: var(--dark-grey); letter-spacing: -1px; margin-right: 4px; }
+.registration-progress { height: 6px; background: #EFEAE2; overflow: hidden; }
+.registration-progress-bar { height: 100%; background: var(--coral); min-width: 0; }
+.registration-progress-label { font-size: 11px; color: var(--muted); letter-spacing: .2px; }
 .registration-panel .btn, .registration-panel form { width: 100%; text-align: center; }
 .registration-note, .registration-hint { font-size: 12px; line-height: 1.7; color: var(--muted); }
 .registration-note { padding: 12px 14px; background: #FBF9F6; border-left: 2px solid #CDBBA3; color: var(--dark-grey); }
@@ -36,6 +39,14 @@
 /* Pages */
 .registration-page { padding-top: 40px; }
 .registration-hero { padding-top: 32px; margin-bottom: 36px; }
+.registration-hero .welcome-heading {
+    margin: 12px 0 0;
+    font-family: var(--serif);
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 600;
+    letter-spacing: -.6px;
+    color: var(--dark-grey);
+}
 .registration-section { margin-bottom: 48px; }
 .registration-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--dark-grey); }
 .registration-section-head h2 { font-family: var(--serif); font-size: 32px; font-weight: 600; letter-spacing: -1px; }
@@ -75,8 +86,8 @@
 .registration-verify { max-width: 720px; margin: 20px auto 0; padding: 44px; background: var(--white); border: 1px solid var(--line); }
 
 /* Participant list (management layout) */
-.participant-summary { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 1px; margin-bottom: 26px; background: var(--line); border: 1px solid var(--line); }
-.participant-summary > div { display: grid; gap: 6px; align-content: start; padding: 18px 20px; background: var(--white); }
+.participant-summary { display: grid; grid-template-columns: minmax(180px, 1.6fr) repeat(6, minmax(0, 1fr)); gap: 1px; margin-bottom: 26px; background: var(--line); border: 1px solid var(--line); }
+.participant-summary > div { display: grid; gap: 6px; align-content: start; padding: 18px 16px; background: var(--white); }
 .participant-summary span:first-child { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
 .participant-summary strong { font-family: var(--numbers); font-size: 22px; font-weight: 500; }
 .participant-summary > div:first-child strong { font-family: var(--serif); font-size: 20px; font-weight: 600; }
@@ -132,9 +143,15 @@
 .registration-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--coral); }
 
 .registration-success-mark { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 18px; border-radius: 50%; background: #EEF2EA; color: #55684A; font-size: 24px; }
-.registration-success-lead { font-size: 15px; line-height: 1.7; }
+.registration-success-lead { font-size: 15px; line-height: 1.7; color: var(--dark-grey); }
+.registration-success .registration-actions.is-inline { margin-top: 28px; gap: 12px; }
+.registration-success .registration-actions .btn:first-child { background: var(--coral); }
+.registration-success .registration-actions .btn:first-child:hover { background: #D9735F; }
 
 .registration-cancel-page { max-width: 720px; margin: 20px auto 0; padding: 44px; background: var(--white); border: 1px solid var(--line); }
+.registration-cancel-page .registration-facts { margin-top: 22px; }
+.registration-cancel-form .btn-danger:focus-visible,
+.registration-review-confirm .btn-register:focus-visible { outline: 2px solid var(--dark-grey); outline-offset: 3px; }
 .registration-consequences { margin-top: 28px; padding: 22px 24px; background: #F8ECEA; border-left: 3px solid #B45A4E; }
 .registration-consequences h2 { font-family: var(--serif); font-size: 20px; font-weight: 600; margin-bottom: 10px; }
 .registration-consequences ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.7; }
@@ -162,11 +179,15 @@
     .registration-review-side { position: static; }
 }
 
+@media (max-width: 1100px) {
+    .participant-summary { grid-template-columns: repeat(3, 1fr); }
+    .participant-summary > div:first-child { grid-column: 1 / -1; }
+}
+
 @media (max-width: 860px) {
     .registration-ticket { grid-template-columns: 1fr; }
     .registration-ticket-code { border-left: none; border-top: 1px dashed #CDBBA3; }
     .participant-summary { grid-template-columns: repeat(2, 1fr); }
-    .participant-summary > div:first-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 560px) {
@@ -180,4 +201,7 @@
     .registration-card-body, .registration-review-body, .registration-review-card, .registration-cancel-page { padding: 22px 20px; }
     .registration-actions.is-inline > * { flex: 1 1 100%; text-align: center; }
     .registration-review-card .registration-facts > div, .registration-card-facts > div { grid-template-columns: 1fr; gap: 2px; }
+    .participant-summary { grid-template-columns: 1fr; }
+    .registration-cancel-page { margin-top: 12px; }
+    .registration-flow-head { margin-bottom: 24px; }
 }

@@ -21,7 +21,7 @@ class HomepageRegistrationLinkTest extends TestCase
     private function navigationHtml(TestResponse $response): string
     {
         $response->assertOk();
-        preg_match('/<nav class="navigation">(.*?)<\/nav>/s', $response->getContent(), $matches);
+        preg_match('/<nav class="navigation"[^>]*>(.*?)<\/nav>/s', $response->getContent(), $matches);
         $this->assertNotEmpty($matches, 'Header navigation not found.');
 
         return $matches[1];

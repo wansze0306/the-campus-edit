@@ -71,7 +71,8 @@ class RegistrationQrTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('registrations.show', $this->registration))
             ->assertOk()
-            ->assertDontSee('<svg', false);
+            ->assertSee('This registration has been cancelled, so no QR code is shown.')
+            ->assertDontSee('registration-qr', false);
     }
 
     public function test_other_students_get_404_for_someone_elses_confirmation(): void

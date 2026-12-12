@@ -12,7 +12,7 @@
 
 @section('content')
 <div class="container registration-page">
-    <a href="{{ route('registrations.show', $registration) }}" class="text-link event-public-back">&larr; BACK TO MY REGISTRATION</a>
+    <a href="{{ route('registrations.show', $registration) }}" class="text-link event-public-back link-with-icon">@include('partials.icon', ['name' => 'arrow-left', 'size' => 14]) BACK TO MY REGISTRATION</a>
 
     <article class="registration-cancel-page" aria-labelledby="cancel-heading">
         <div class="eyebrow">CANCEL REGISTRATION</div>
@@ -48,8 +48,8 @@
             @enderror
 
             <div class="registration-actions is-inline">
-                <a href="{{ route('registrations.show', $registration) }}" class="btn">KEEP MY REGISTRATION</a>
-                <button type="submit" name="confirm_cancellation" value="1" class="btn btn-danger" data-loading-text="CANCELLING">CONFIRM CANCELLATION</button>
+                <a href="{{ route('registrations.show', $registration) }}" class="btn btn-with-icon">@include('partials.icon', ['name' => 'arrow-left', 'size' => 14]) KEEP MY REGISTRATION</a>
+                <button type="submit" name="confirm_cancellation" value="1" class="btn btn-danger btn-with-icon" data-loading-text="CANCELLING">@include('partials.icon', ['name' => 'x', 'size' => 15]) CONFIRM CANCELLATION</button>
             </div>
         </form>
     </article>

@@ -36,6 +36,21 @@
                 <div><dt>Venue</dt><dd>{{ $event->venue->name }}<br><span>{{ $event->venue->location }}</span></dd></div>
                 <div><dt>Organiser</dt><dd>{{ $event->organiserName() }}</dd></div>
                 <div><dt>Registered</dt><dd>{{ $registration->registered_at->campus()->format('d M Y, g:i A') }}</dd></div>
+                {{-- Attendance status added by Module 3 - Attendance Management (Lee Wen Bin). --}}
+                <div>
+                    <dt>Attendance</dt>
+                    <dd>
+                        @if ($registration->currentAttendance)
+                            <span class="availability-badge is-open">CHECKED IN</span>
+                            {{ $registration->currentAttendance->methodLabel() }}
+                            · {{ $registration->currentAttendance->checked_in_at->campus()->format('d M Y, g:i A') }} MYT
+                        @elseif ($registration->isActive())
+                            <span class="availability-badge is-closed">NOT CHECKED IN</span>
+                        @else
+                            —
+                        @endif
+                    </dd>
+                </div>
                 @unless ($registration->isActive())
                     <div><dt>Cancelled</dt><dd>{{ $registration->cancelled_at?->campus()->format('d M Y, g:i A') }}</dd></div>
                     @if ($registration->cancellation_reason)
@@ -49,10 +64,15 @@
                 <a href="{{ route('events.show', $event) }}" class="btn btn-ghost">VIEW EVENT</a>
                 @if ($registration->isActive())
                     <a href="{{ route('registrations.download', $registration) }}" class="btn btn-ghost">DOWNLOAD CONFIRMATION</a>
+                    {{-- Attendance QR link added by Module 3 - Attendance Management (Lee Wen Bin). --}}
+                    @if ($event->status === 'published' && $registration->currentAttendance === null)
+                        <a href="{{ route('registrations.attendance-qr.show', $registration) }}" class="btn">ATTENDANCE QR</a>
+                    @endif
                 @endif
+                <a href="{{ route('attendance.mine') }}" class="btn btn-ghost">MY ATTENDANCE</a>
             </div>
 
-            @if ($registration->isActive() && $event->start_at->isFuture())
+            @if ($registration->isActive() && $event->start_at->isFuture() && $registration->currentAttendance === null)
                 <div class="registration-cancel">
                     <a href="{{ route('registrations.cancel.confirm', $registration) }}" class="text-link is-danger">CANCEL THIS REGISTRATION</a>
                 </div>

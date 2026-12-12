@@ -24,6 +24,15 @@
             <strong>{{ number_format($availability->remaining()) }}</strong>
             of {{ number_format($availability->capacity) }} seats left
         </p>
+        @if ($availability->capacity > 0)
+            @php
+                $filledPercent = (int) round(($availability->taken / $availability->capacity) * 100);
+            @endphp
+            <div class="registration-progress" role="img" aria-label="{{ $filledPercent }} percent of seats taken">
+                <div class="registration-progress-bar" style="width: {{ min(100, $filledPercent) }}%"></div>
+            </div>
+            <p class="registration-progress-label">{{ number_format($availability->taken) }} registered · {{ $filledPercent }}% filled</p>
+        @endif
     @endif
 
     @switch($action?->state)
@@ -34,9 +43,9 @@
                 <dd>{{ $registration->registration_code }}</dd>
             </dl>
             <div class="registration-actions">
-                <a href="{{ route('registrations.show', $registration) }}" class="btn">VIEW MY REGISTRATION</a>
+                <a href="{{ route('registrations.show', $registration) }}" class="btn btn-with-icon">@include('partials.icon', ['name' => 'ticket', 'size' => 15]) VIEW MY REGISTRATION</a>
                 @if ($event->start_at->isFuture())
-                    <a href="{{ route('registrations.cancel.confirm', $registration) }}" class="btn btn-ghost">CANCEL REGISTRATION</a>
+                    <a href="{{ route('registrations.cancel.confirm', $registration) }}" class="btn btn-ghost btn-with-icon">@include('partials.icon', ['name' => 'x', 'size' => 15]) CANCEL REGISTRATION</a>
                 @endif
             </div>
             @break
@@ -69,7 +78,7 @@
             <p class="registration-state">REGISTRATION CANCELLED</p>
             <p class="registration-note">You cancelled your registration on {{ $registration->cancelled_at?->campus()->format('d M Y, g:i A') }}. You may register again while seats are available.</p>
             <div class="registration-actions">
-                <a href="{{ route('events.registration.start', $event) }}" class="btn btn-register">REGISTER AGAIN</a>
+                <a href="{{ route('events.registration.start', $event) }}" class="btn btn-register btn-with-icon">@include('partials.icon', ['name' => 'plus', 'size' => 15]) REGISTER AGAIN</a>
                 <a href="{{ route('registrations.show', $registration) }}" class="text-link">VIEW CANCELLED REGISTRATION &nearr;</a>
             </div>
             @break
@@ -79,7 +88,7 @@
             @break
 
         @default
-            <a href="{{ route('events.registration.start', $event) }}" class="btn btn-register">REGISTER NOW</a>
+            <a href="{{ route('events.registration.start', $event) }}" class="btn btn-register btn-with-icon">@include('partials.icon', ['name' => 'ticket', 'size' => 15]) REGISTER NOW</a>
             <p class="registration-hint">
                 @guest
                     Sign in with your student account first. You will review your details before anything is booked.

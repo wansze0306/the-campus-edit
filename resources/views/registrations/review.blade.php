@@ -15,7 +15,7 @@
 
 @section('content')
 <div class="container registration-page">
-    <a href="{{ route('events.show', $event) }}" class="text-link event-public-back">&larr; BACK TO EVENT</a>
+    <a href="{{ route('events.show', $event) }}" class="text-link event-public-back link-with-icon">@include('partials.icon', ['name' => 'arrow-left', 'size' => 14]) BACK TO EVENT</a>
 
     @include('registrations.partials.steps', ['current' => 2])
 
@@ -80,7 +80,7 @@
                     <p class="registration-message is-error" role="alert">{{ $message }}</p>
                 @enderror
                 <div class="registration-actions">
-                    <button type="submit" class="btn btn-register" data-loading-text="CONFIRMING">CONFIRM REGISTRATION</button>
+                    <button type="submit" class="btn btn-register btn-with-icon" data-loading-text="CONFIRMING">@include('partials.icon', ['name' => 'check', 'size' => 15]) CONFIRM REGISTRATION</button>
                     <a href="{{ route('events.show', $event) }}" class="btn btn-ghost">BACK TO EVENT</a>
                 </div>
             </section>

@@ -84,6 +84,7 @@ class RegistrationFlowTest extends TestCase
             ->assertSee('I confirm that the information above is correct.')
             ->assertSee('CONFIRM REGISTRATION')
             ->assertSee('BACK TO EVENT')
+            ->assertSee('class="registration-review"', false)
             ->assertSee('name="confirm_details"', false)
             ->assertDontSee('name="name"', false)
             ->assertDontSee('name="email"', false);
@@ -116,6 +117,7 @@ class RegistrationFlowTest extends TestCase
         $this->actingAs($this->student)->get(route('registrations.success', $registration))
             ->assertOk()
             ->assertSee('REGISTRATION SUCCESSFUL')
+            ->assertSee("You're in", false)
             ->assertSee('Cloud Computing Workshop')
             ->assertSee($registration->registration_code)
             ->assertSee('Friday, 11 Dec 2026, 6:00 PM')
@@ -123,6 +125,7 @@ class RegistrationFlowTest extends TestCase
             ->assertSee('10:00 AM – 1:00 PM')
             ->assertSee($event->venue->name)
             ->assertSee('CONFIRMED')
+            ->assertSee('class="registration-ticket registration-success"', false)
             ->assertSee('<svg', false)
             ->assertSee('VIEW MY REGISTRATIONS')
             ->assertSee('BACK TO EVENT')
@@ -183,7 +186,7 @@ class RegistrationFlowTest extends TestCase
             ->assertSee('href="'.route('registrations.show', $active).'#qr"', false)
             ->assertSee('href="'.route('registrations.cancel.confirm', $active).'"', false)
             ->assertDontSee('href="'.route('registrations.cancel.confirm', $cancelled).'"', false)
-            ->assertSee('class="registration-card-media"', false);
+            ->assertSee('registration-card-media', false);
     }
 
     // 8. A registered student sees VIEW MY REGISTRATION on the event page and the card.
@@ -295,7 +298,8 @@ class RegistrationFlowTest extends TestCase
         $registration = Registration::factory()->for($this->student)->forEvent($this->openEvent())->create();
 
         $this->actingAs($this->student)->get(route('registrations.cancel.confirm', $registration))
-            ->assertSee('href="'.route('registrations.show', $registration).'" class="btn">KEEP MY REGISTRATION', false);
+            ->assertSee('KEEP MY REGISTRATION', false)
+            ->assertSee('href="'.route('registrations.show', $registration).'"', false);
         $this->actingAs($this->student)->get(route('registrations.show', $registration))->assertOk()->assertSee('<svg', false);
 
         $fresh = $registration->fresh();
