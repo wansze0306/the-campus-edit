@@ -1,3 +1,4 @@
+{{-- Module: Attendance Management (Module 3) | Author: Lee Wen Bin --}}
 {{-- Added by Module 3 – Attendance API Integration. Data from the Attendance Information API over HTTP; never from Module 3 models directly. --}}
 @if ($attendanceSummary !== null || $attendanceSummaryUnavailable)
     <section class="card attendance-api-summary" aria-label="Attendance summary">

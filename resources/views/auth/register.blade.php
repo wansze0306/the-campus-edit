@@ -1,4 +1,4 @@
-
+{{-- Module: User Management (Module 4) | Author: Rafael Hon Zhong Hang --}}
 @extends('auth.layout')
 
 @section('title', 'Create Account')

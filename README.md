@@ -1,58 +1,191 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# THE CAMPUS EDIT
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Course:** BMIT3173 – Integrative Programming
 
-## About Laravel
+THE CAMPUS EDIT is an integrated university campus event management system for TAR UMT. Students discover and register for campus events; club representatives and external partners create and manage events; administrators approve publications and manage users; organisers record attendance with manual check-in and secure QR codes.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+This repository contains the complete, integrated group project (four modules, four design patterns, five RESTful web service APIs, and secure-coding controls).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Group members and module allocation
 
-## Learning Laravel
+| # | Member | Module |
+|---|--------|--------|
+| 1 | **Lee Wan Sze** | Module 1 – Event Management |
+| 2 | **Gan Li Hui** | Module 2 – Event Registration |
+| 3 | **Lee Wen Bin** | Module 3 – Attendance Management |
+| 4 | **Rafael Hon Zhong Hang** | Module 4 – User Management |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Project overview
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+THE CAMPUS EDIT supports the full campus event lifecycle:
 
-## Agentic Development
+- **Event discovery** — public homepage and event directory
+- **Event creation and approval** — drafts, pending review, publication, cancellation
+- **Student registration** — review, confirm, capacity protection, cancellation
+- **Participant management** — organiser participant lists and CSV export
+- **QR attendance** — student attendance QR, scanner / manual token input, corrections
+- **User and role management** — authentication, roles, profile, admin user tools
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Modules communicate through documented HTTP APIs (not by querying another module’s tables directly for those contracts).
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## Technology stack
+
+Technologies actually used in this project:
+
+- PHP **8.5**
+- Laravel **13**
+- MySQL **8.4**
+- Blade templates
+- HTML, CSS, JavaScript
+- RESTful HTTP APIs (JSON, IFA envelope)
+- **jsQR 1.4.0** (Apache-2.0) for browser QR decoding
+
+---
+
+## Four modules
+
+### Module 1 – Event Management (Lee Wan Sze)
+
+- Event creation, editing, and deletion (where allowed by state)
+- Approval workflow and publication
+- Event duplication
+- Public event directory and organiser dashboard
+- Participant and attendance entry points on organiser event pages
+
+Primary code: `app/Http/Controllers/EventManagement/`, `app/Patterns/EventState/`, `resources/views/events/`, `tests/Feature/EventManagement/`
+
+### Module 2 – Event Registration (Gan Li Hui)
+
+- Registration review and confirmation
+- My Registrations, cancellation, registration QR
+- Participant CSV export
+- Capacity protection (including concurrency-aware controls)
+
+Primary code: `app/Http/Controllers/EventRegistration/`, `app/Patterns/RegistrationChain/`, `resources/views/registrations/`, `tests/Feature/EventRegistration/`
+
+### Module 3 – Attendance Management (Lee Wen Bin)
+
+- Attendance dashboard, manual check-in, QR check-in
+- Attendance correction and history
+- Student My Attendance and attendance QR
+- Attendance Information API
+
+Primary code: `app/Http/Controllers/Attendance/`, `app/Patterns/AttendanceStrategy/`, `app/Services/Attendance/`, `resources/views/attendance/`, `tests/Feature/Attendance/`
+
+### Module 4 – User Management (Rafael Hon Zhong Hang)
+
+- Authentication (login / logout / registration flows)
+- User management and role-aware behaviour
+- Profile management and role-based navigation
+- User Information API and shared API client infrastructure
+
+Primary code: `app/Http/Controllers/Auth/`, `app/Http/Controllers/Admin/UserManagementController.php`, `app/Patterns/UserAccount/`, `resources/views/auth/`, `tests/Feature/UserManagement/`
+
+---
+
+## Four design patterns
+
+| Module | Pattern | Purpose | Location |
+|--------|---------|---------|----------|
+| 1 | **State** | Encapsulate event lifecycle transitions (draft → pending → published / rejected / cancelled) and guard illegal transitions | `app/Patterns/EventState/` |
+| 2 | **Chain of Responsibility** | Validate registration step-by-step (published event, deadline, capacity, duplicates) without a single monolithic checker | `app/Patterns/RegistrationChain/` |
+| 3 | **Strategy** | Swap manual vs QR check-in algorithms behind a common recorder interface | `app/Patterns/AttendanceStrategy/` |
+| 4 | **Factory Method** | Create role-specific user accounts through creators/products without hard-coding every role in one registrar | `app/Patterns/UserAccount/` |
+
+Each pattern keeps module rules local while the integrated system stays consistent at HTTP and policy boundaries.
+
+---
+
+## Five web service APIs
+
+Shared rules (see `docs/api/IFA.md`):
+
+- Header `X-API-KEY` must match `SERVICE_API_KEY`
+- Request identity via `requestID` / `X-Request-ID` and/or `timestamp`
+- JSON **IFA envelope**: `status` = **`S`** (success), **`F`** (fail), **`E`** (error), plus `timestamp`, `requestID`, `message`, `data`
+- Response timestamps use ISO 8601 (UTC-oriented application time handling)
+
+| # | API | Provider | Consumer | Endpoints |
+|---|-----|----------|----------|-----------|
+| 1 | User Information | Module 4 | Modules 1, 2, 3 | `GET /api/v1/users/{userId}` |
+| 2 | Event Information | Module 1 | Module 2 | `GET /api/v1/events`, `GET /api/v1/events/{eventId}` |
+| 3 | Registration Information | Module 2 | Module 3 | `GET /api/v1/events/{eventId}/registrations` |
+| 4 | Registration History | Module 2 | Module 4 | `GET /api/v1/users/{userId}/registrations` |
+| 5 | Attendance Information | Module 3 | Module 1 | `GET /api/v1/events/{eventId}/attendance` |
+
+Routes: `routes/api.php`
+Clients: `app/Services/Api/*ServiceClient.php`
+
+Nested example: Attendance Information loads `registeredCount` from the Registration Information API over real HTTP (not by reading Module 2 tables inside the Attendance API transaction path).
+
+---
+
+## Secure coding
+
+Security is implemented in Laravel policies, middleware, validation, services, database constraints, and automated tests — for example:
+
+- **Broken Access Control / IDOR** — policies return 403/404 for cross-user or cross-organisation access
+- **Stored XSS** — Blade escaping and validated uploads (banners reject unsafe types)
+- **CSRF** — web form POSTs require CSRF tokens
+- **Registration capacity concurrency** — transactional checks and unique/active registration constraints
+- **HMAC-SHA256 attendance QR** — signed short-lived tokens; nonce hashed at rest
+- **Replay prevention** — one-time consume / revoke semantics for attendance QR tokens
+- **Login rate limiting** — lockout after repeated failed attempts
+- **Password rules and role restrictions** — validated registration / account creation by role
+
+Further detail: `docs/attendance/SECURITY.md`, `docs/PROGRESS.md`, and feature tests under `tests/Feature/`.
+
+---
+
+## Project structure
+
+```text
+app/                 Application code (controllers, models, policies, services, patterns)
+config/              Laravel and project configuration (including services / attendance)
+database/
+  migrations/        Authoritative schema evolution for development
+  seeders/           Synthetic demo seeders for Laravel installs
+  sql/               Academic SQL setup scripts for lecturer checklist (see below)
+public/              Public assets (CSS/JS, jsQR vendor build)
+resources/views/     Blade UI for all four modules
+routes/              web.php (UI) and api.php (five APIs)
+tests/               Feature, security, and MySQL isolation tests
+docs/                Progress, IFA, attendance docs, licences
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Database setup
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+See **[`database/sql/README.md`](database/sql/README.md)** for full instructions.
 
-## Code of Conduct
+Two supported methods (choose one for the initial schema):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. **Method A — SQL scripts** — import `01_create_database.sql` → `02_create_schema.sql` → `03_initial_data.sql`
+2. **Method B — Laravel** — create the database, then `php artisan migrate` and `php artisan db:seed`
 
-## Security Vulnerabilities
+Do **not** import the full schema SQL and then re-run the historical CREATE migrations against an empty migration ledger on the same database.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Database name used by the SQL scripts: `campus_event_system`.
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Licences / third-party
+
+- Application code in this repository is submitted for BMIT3173 coursework.
+- **jsQR 1.4.0** is vendored under **Apache-2.0** (not MIT).
+  See [`docs/licenses/THIRD_PARTY.md`](docs/licenses/THIRD_PARTY.md) and [`docs/licenses/jsqr-1.4.0/`](docs/licenses/jsqr-1.4.0/).
+
+---
+
+## Repository
+
+Private GitHub repository: [https://github.com/wansze0306/the-campus-edit](https://github.com/wansze0306/the-campus-edit)
+
+Default branch: `main`

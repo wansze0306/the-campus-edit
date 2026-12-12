@@ -1,6 +1,9 @@
 <?php
 
 /**
+ * Module: Attendance Management (Module 3)
+ * Author: Lee Wen Bin
+ *
  * Added by Module 3 – Attendance API Integration.
  *
  * Module 1 organiser event detail pages call the Attendance Information API
