@@ -57,6 +57,20 @@ abstract class MySqlTestCase extends TestCase
     {
         static::assertTestingDatabase();
 
+        // Attendance rows (Module 3) must be removed before registrations because
+        // of RESTRICT foreign keys. Safe for Module 2 tests when no rows exist.
+        $registrationIds = Registration::query()
+            ->where(function ($query) {
+                $query->whereIn('event_id', $this->fixtures['events'])
+                    ->orWhereIn('user_id', $this->fixtures['users']);
+            })
+            ->pluck('id');
+
+        if ($registrationIds->isNotEmpty()) {
+            DB::table('attendances')->whereIn('registration_id', $registrationIds)->delete();
+            DB::table('attendance_qr_tokens')->whereIn('registration_id', $registrationIds)->delete();
+        }
+
         Registration::query()->whereIn('event_id', $this->fixtures['events'])->delete();
         Registration::query()->whereIn('user_id', $this->fixtures['users'])->delete();
         Event::query()->whereIn('id', $this->fixtures['events'])->delete();
@@ -145,7 +159,7 @@ abstract class MySqlTestCase extends TestCase
      * @param  T  $model
      * @return T
      */
-    private function track(string $type, $model)
+    protected function track(string $type, $model)
     {
         $this->fixtures[$type][] = $model->id;
 

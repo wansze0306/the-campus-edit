@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
     Module: Event Registration (Module 2) - Author: Gan Li Hui
+    Module: Attendance Management (Module 3) - Author: Lee Wen Bin (Phase 4.7)
 
-    Isolated MySQL suite (parallel registration races, row locks, DATETIME
-    storage). It only ever runs against campus_event_system_testing; the
-    guard in tests/MySql/MySqlTestCase.php aborts on any other database.
+    Isolated MySQL suite (parallel registration and attendance races, row
+    locks, DATETIME storage). It only ever runs against
+    campus_event_system_testing; the guard in tests/MySql/MySqlTestCase.php
+    aborts on any other database.
 
     Run: php vendor/bin/phpunit -c phpunit.mysql.xml
 -->

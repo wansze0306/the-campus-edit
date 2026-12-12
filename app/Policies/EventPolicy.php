@@ -57,6 +57,19 @@ class EventPolicy
         return $this->decide($user, $event, $event->state()->canDelete(), 'deleted');
     }
 
+    /**
+     * Duplicate creates a new Draft owned by the same organisation.
+     * Requires permission to view the source event and to create events.
+     */
+    public function duplicate(User $user, Event $event): Response
+    {
+        if (! $this->manages($user, $event)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->create($user);
+    }
+
     public function submit(User $user, Event $event): Response
     {
         return $this->decide($user, $event, $event->allows('submit'), 'submitted for approval');

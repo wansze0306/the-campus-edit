@@ -1,11 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\EventApprovalController;
 use App\Http\Controllers\Admin\EventCategoryController;
 use App\Http\Controllers\Admin\OrganisationController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\VenueController;
+use App\Http\Controllers\Attendance\AttendanceDashboardController;
+use App\Http\Controllers\Attendance\AttendanceRecordController;
+use App\Http\Controllers\Attendance\ManualCheckInController;
+use App\Http\Controllers\Attendance\QrScanController;
+use App\Http\Controllers\Attendance\StudentAttendanceController;
+use App\Http\Controllers\Attendance\StudentAttendanceQrController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\EventManagement\EventController;
 use App\Http\Controllers\EventManagement\EventDashboardController;
 use App\Http\Controllers\EventManagement\EventWorkflowController;
@@ -13,12 +20,11 @@ use App\Http\Controllers\EventRegistration\ParticipantController;
 use App\Http\Controllers\EventRegistration\RegistrationController;
 use App\Http\Controllers\EventRegistration\RegistrationVerificationController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\PublicEventController;
-use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicEventController;
 use App\Models\Registration;
 use App\Models\Role;
+use Illuminate\Support\Facades\Route;
 
 // Main Homepage (published events supplied by Module 1)
 Route::get('/', HomeController::class)->name('home');
@@ -26,7 +32,6 @@ Route::get('/', HomeController::class)->name('home');
 // Public event directory (Module 1): published events only, no login required
 Route::get('/events', [PublicEventController::class, 'index'])->name('events.index');
 Route::get('/events/{event}', [PublicEventController::class, 'show'])->whereNumber('event')->name('events.show');
-
 
 // =====================================
 // AUTHENTICATION ROUTES
@@ -37,35 +42,32 @@ Route::middleware('guest')->group(function () {
     // Registration
     Route::get('/register', [
         RegisteredUserController::class,
-        'create'
+        'create',
     ])->name('register');
 
     Route::post('/register', [
         RegisteredUserController::class,
-        'store'
+        'store',
     ])->name('register.store');
-
 
     // Login
     Route::get('/login', [
         AuthenticatedSessionController::class,
-        'create'
+        'create',
     ])->name('login');
 
     Route::post('/login', [
         AuthenticatedSessionController::class,
-        'store'
+        'store',
     ])->name('login.store');
 
 });
 
-
 // Logout - only authenticated users
 Route::post('/logout', [
     AuthenticatedSessionController::class,
-    'destroy'
+    'destroy',
 ])->middleware('auth')->name('logout');
-
 
 // =====================================
 // USER MANAGEMENT (MODULE 4)
@@ -100,7 +102,6 @@ Route::middleware(['auth', 'role:'.Role::ADMINISTRATOR])
 
     });
 
-
 // =====================================
 // EVENT MANAGEMENT (MODULE 1)
 // =====================================
@@ -118,9 +119,37 @@ Route::middleware(['auth', 'role:'.implode(',', [Role::ADMINISTRATOR, Role::CLUB
         Route::post('/events/{event}/approve', [EventWorkflowController::class, 'approve'])->name('events.approve');
         Route::post('/events/{event}/reject', [EventWorkflowController::class, 'reject'])->name('events.reject');
         Route::post('/events/{event}/cancel', [EventWorkflowController::class, 'cancel'])->name('events.cancel');
+        Route::post('/events/{event}/duplicate', [EventController::class, 'duplicate'])->name('events.duplicate');
 
         // Module 2 - Event Registration: participant list (owning organisation and administrators)
         Route::get('/events/{event}/participants', [ParticipantController::class, 'index'])->name('events.participants');
+        Route::get('/events/{event}/participants/export', [ParticipantController::class, 'export'])
+            ->middleware('throttle:20,1')
+            ->name('events.participants.export');
+
+        // Module 3 - Attendance Management (added by Module 3): dashboard, manual check-in and corrections
+        Route::get('/events/{event}/attendance', [AttendanceDashboardController::class, 'index'])->name('events.attendance.index');
+        Route::get('/events/{event}/attendance/check-in/{registrationId}', [ManualCheckInController::class, 'create'])
+            ->whereNumber('registrationId')
+            ->name('events.attendance.check-in.create');
+        Route::post('/events/{event}/attendance/check-in', [ManualCheckInController::class, 'store'])
+            ->middleware('throttle:60,1')
+            ->name('events.attendance.check-in.store');
+        Route::get('/events/{event}/attendance/records', [AttendanceRecordController::class, 'index'])->name('events.attendance.records');
+        Route::get('/events/{event}/attendance/records/{attendance}/correct', [AttendanceRecordController::class, 'edit'])
+            ->name('events.attendance.correct.edit');
+        Route::post('/events/{event}/attendance/records/{attendance}/correct', [AttendanceRecordController::class, 'update'])
+            ->middleware('throttle:30,1')
+            ->name('events.attendance.correct.update');
+
+        // Module 3 - Attendance Management (added by Module 3): QR scanner (preview does not consume; confirm does)
+        Route::get('/events/{event}/attendance/scan', [QrScanController::class, 'show'])->name('events.attendance.scan');
+        Route::post('/events/{event}/attendance/scan/preview', [QrScanController::class, 'preview'])
+            ->middleware('throttle:60,1')
+            ->name('events.attendance.scan.preview');
+        Route::post('/events/{event}/attendance/scan/confirm', [QrScanController::class, 'confirm'])
+            ->middleware('throttle:60,1')
+            ->name('events.attendance.scan.confirm');
 
     });
 
@@ -150,5 +179,15 @@ Route::middleware('auth')->group(function () {
     // Cancellation: GET shows the confirmation page only; POST cancels.
     Route::get('/my/registrations/{registration}/cancel', [RegistrationController::class, 'confirmCancel'])->whereNumber('registration')->name('registrations.cancel.confirm');
     Route::post('/my/registrations/{registration}/cancel', [RegistrationController::class, 'cancel'])->whereNumber('registration')->name('registrations.cancel');
+
+    // Module 3 - Attendance Management (added by Module 3): student attendance list and QR (separate from the registration QR)
+    Route::get('/my/attendance', [StudentAttendanceController::class, 'index'])->name('attendance.mine');
+    Route::get('/my/registrations/{registration}/attendance-qr', [StudentAttendanceQrController::class, 'show'])
+        ->whereNumber('registration')
+        ->name('registrations.attendance-qr.show');
+    Route::post('/my/registrations/{registration}/attendance-qr/refresh', [StudentAttendanceQrController::class, 'refresh'])
+        ->whereNumber('registration')
+        ->middleware('throttle:'.(int) config('attendance.qr_issue_per_minute', 10).',1')
+        ->name('registrations.attendance-qr.refresh');
 
 });

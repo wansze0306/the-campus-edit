@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\Storage;
 use UnexpectedValueException;
 
@@ -109,6 +110,14 @@ class Event extends Model
     public function activeRegistrations(): HasMany
     {
         return $this->registrations()->where('status', Registration::STATUS_REGISTERED);
+    }
+
+    /**
+     * Attendance records reached through registrations - added by Module 3 (Attendance Management).
+     */
+    public function attendances(): HasManyThrough
+    {
+        return $this->hasManyThrough(Attendance::class, Registration::class);
     }
 
     /**

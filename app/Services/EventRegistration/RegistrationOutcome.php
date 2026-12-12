@@ -22,6 +22,9 @@ final readonly class RegistrationOutcome
 
     public const NOT_ACTIVE = 'not_active';
 
+    /** Added by Module 3 - Attendance Management: cancellation refused after check-in. */
+    public const ALREADY_CHECKED_IN = 'already_checked_in';
+
     private function __construct(
         public bool $successful,
         public ?Registration $registration = null,

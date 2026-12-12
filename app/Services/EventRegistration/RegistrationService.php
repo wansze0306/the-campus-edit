@@ -17,6 +17,7 @@
 
 namespace App\Services\EventRegistration;
 
+use App\Models\AttendanceQrToken;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
@@ -119,12 +120,26 @@ class RegistrationService
                 );
             }
 
+            // Module 3 - Attendance Management (added by Module 3): refuse cancel after check-in; revoke unused attendance QR tokens.
+            if ($locked->currentAttendance()->exists()) {
+                return RegistrationOutcome::failure(
+                    RegistrationOutcome::ALREADY_CHECKED_IN,
+                    'This registration cannot be cancelled because you have already checked in.'
+                );
+            }
+
             $locked->status = Registration::STATUS_CANCELLED;
             $locked->active_marker = null;
             $locked->cancelled_at = $now;
             $locked->cancellation_reason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
             $locked->cancelledBy()->associate($actor);
             $locked->save();
+
+            AttendanceQrToken::query()
+                ->where('registration_id', $locked->id)
+                ->whereNull('consumed_at')
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => $now, 'updated_at' => $now]);
 
             return RegistrationOutcome::success($locked);
         }, self::TRANSACTION_ATTEMPTS);

@@ -5,6 +5,7 @@
  * Every route requires the X-API-KEY header and a requestID or timestamp.
  */
 
+use App\Http\Controllers\Api\V1\AttendanceInfoController;
 use App\Http\Controllers\Api\V1\EventInfoController;
 use App\Http\Controllers\Api\V1\RegistrationHistoryController;
 use App\Http\Controllers\Api\V1\RegistrationInfoController;
@@ -36,5 +37,10 @@ Route::prefix('v1')
         Route::get('/users/{userId}/registrations', [RegistrationHistoryController::class, 'index'])
             ->whereNumber('userId')
             ->name('api.v1.users.registrations.index');
+
+        // Module 3 - Attendance Management: Attendance Information API
+        Route::get('/events/{eventId}/attendance', [AttendanceInfoController::class, 'index'])
+            ->whereNumber('eventId')
+            ->name('api.v1.events.attendance.index');
 
     });

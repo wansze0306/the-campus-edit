@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['cancellation_reason'])]
 class Registration extends Model
@@ -61,6 +63,23 @@ class Registration extends Model
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    // Attendance relations - added by Module 3 (Attendance Management, Lee Wen Bin).
+
+    public function currentAttendance(): HasOne
+    {
+        return $this->hasOne(Attendance::class)->where('active_marker', true);
+    }
+
+    public function attendanceHistory(): HasMany
+    {
+        return $this->hasMany(Attendance::class)->orderBy('checked_in_at')->orderBy('id');
+    }
+
+    public function qrTokens(): HasMany
+    {
+        return $this->hasMany(AttendanceQrToken::class);
     }
 
     public function scopeActive(Builder $query): void

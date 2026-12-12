@@ -9,10 +9,13 @@ namespace App\Http\Controllers\EventManagement;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EventManagement\EventRequest;
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\EventCategory;
 use App\Models\Organisation;
 use App\Models\Venue;
+use App\Services\Api\AttendanceServiceClient;
+use App\Services\EventManagement\EventDuplicator;
 use App\Services\EventManagement\OrganiserVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,13 +87,51 @@ class EventController extends Controller
             ->with('status', 'Event saved as a draft. Submit it for approval when it is ready.');
     }
 
-    public function show(Event $event): View
+    public function show(Event $event, AttendanceServiceClient $attendance): View
     {
         Gate::authorize('view', $event);
 
         $event->load(['category', 'venue', 'organisation', 'creator', 'approvals.reviewer']);
 
-        return view('events.manage.show', ['event' => $event]);
+        // Added by Module 3 – Attendance API Integration.
+        // Attendance figures come from the Attendance Information API over real HTTP.
+        // Module 1 never queries Module 3 models or controllers directly.
+        // Only service-visible events (published / cancelled) are queried — drafts
+        // would always 404 from the API and are not useful for attendance figures.
+        $attendanceSummary = null;
+        $attendanceSummaryUnavailable = false;
+        $attendanceSummaryMessage = null;
+
+        if (Gate::allows('manage', [Attendance::class, $event]) && $event->state()->isVisibleToServices()) {
+            $result = $attendance->getEventAttendance($event->id, ['perPage' => 1]);
+
+            if ($result->isSuccess() && is_array($result->data['summary'] ?? null)) {
+                $attendanceSummary = $result->data['summary'];
+            } else {
+                $attendanceSummaryUnavailable = true;
+                $attendanceSummaryMessage = $result->message !== ''
+                    ? $result->message
+                    : 'Attendance figures are temporarily unavailable. Please try again in a moment.';
+            }
+        }
+
+        return view('events.manage.show', [
+            'event' => $event,
+            'attendanceSummary' => $attendanceSummary,
+            'attendanceSummaryUnavailable' => $attendanceSummaryUnavailable,
+            'attendanceSummaryMessage' => $attendanceSummaryMessage,
+        ]);
+    }
+
+    public function duplicate(Event $event, EventDuplicator $duplicator): RedirectResponse
+    {
+        Gate::authorize('duplicate', $event);
+
+        $copy = $duplicator->duplicate($event, request()->user());
+
+        return redirect()
+            ->route('manage.events.edit', $copy)
+            ->with('status', 'Draft copy created. Review the details, update the schedule if needed, then submit for approval.');
     }
 
     public function edit(Request $request, Event $event): View
@@ -129,13 +170,18 @@ class EventController extends Controller
     {
         Gate::authorize('delete', $event);
 
+        $bannerPath = $event->banner_path;
+        $title = $event->title;
+
         $event->delete();
 
-        if ($event->banner_path) {
-            Storage::disk('public')->delete($event->banner_path);
+        // Only delete the banner file when no other event still references it
+        // (duplicates may share the same banner_path safely).
+        if ($bannerPath && ! Event::query()->where('banner_path', $bannerPath)->exists()) {
+            Storage::disk('public')->delete($bannerPath);
         }
 
-        return redirect()->route('manage.events.index')->with('status', "Event \"{$event->title}\" deleted.");
+        return redirect()->route('manage.events.index')->with('status', "Event \"{$title}\" deleted.");
     }
 
     /**

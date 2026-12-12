@@ -128,10 +128,14 @@ class RegistrationController extends Controller
     {
         Gate::authorize('viewAny', Registration::class);
 
+        // currentAttendance eager-load added by Module 3 - Attendance Management (Lee Wen Bin).
         $registrations = $request->user()->registrations()
-            ->with(['event' => fn ($query) => $query
-                ->select(['id', 'title', 'start_at', 'end_at', 'venue_id', 'event_category_id', 'banner_path', 'status'])
-                ->with(['venue:id,name', 'category:id,name'])])
+            ->with([
+                'currentAttendance',
+                'event' => fn ($query) => $query
+                    ->select(['id', 'title', 'start_at', 'end_at', 'venue_id', 'event_category_id', 'banner_path', 'status'])
+                    ->with(['venue:id,name', 'category:id,name']),
+            ])
             ->latest('registered_at')
             ->latest('id')
             ->get();
@@ -155,7 +159,8 @@ class RegistrationController extends Controller
     {
         Gate::authorize('view', $registration);
 
-        $registration->load(['event.venue:id,name,location', 'event.category:id,name', 'event.organisation:id,name']);
+        // currentAttendance eager-load added by Module 3 - Attendance Management (Lee Wen Bin).
+        $registration->load(['event.venue:id,name,location', 'event.category:id,name', 'event.organisation:id,name', 'currentAttendance']);
 
         return view('registrations.show', [
             'registration' => $registration,
@@ -180,6 +185,12 @@ class RegistrationController extends Controller
         if (! $registration->event->start_at->isFuture()) {
             return redirect()->route('registrations.show', $registration)
                 ->with('registration_error', 'This registration can no longer be cancelled because the event has already started.');
+        }
+
+        // Module 3 - Attendance Management (added by Module 3): block the cancel page after check-in.
+        if ($registration->currentAttendance()->exists()) {
+            return redirect()->route('registrations.show', $registration)
+                ->with('registration_error', 'This registration cannot be cancelled because you have already checked in.');
         }
 
         return view('registrations.cancel', ['registration' => $registration]);

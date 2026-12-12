@@ -2,19 +2,24 @@
 
 namespace App\Providers;
 
+use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\EventCategory;
 use App\Models\Organisation;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Venue;
+use App\Patterns\AttendanceStrategy\ManualAttendanceStrategy;
+use App\Patterns\AttendanceStrategy\QrAttendanceStrategy;
 use App\Patterns\EventState\PendingApprovalState;
+use App\Policies\AttendancePolicy;
 use App\Policies\EventCategoryPolicy;
 use App\Policies\EventPolicy;
 use App\Policies\OrganisationPolicy;
 use App\Policies\RegistrationPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VenuePolicy;
+use App\Services\Attendance\AttendanceRecorder;
 use App\Support\CampusTime;
 use App\View\Composers\EventDirectoryActionsComposer;
 use App\View\Composers\EventRegistrationPanelComposer;
@@ -32,7 +37,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Module 3 - Attendance Management (added by Module 3): Strategy pattern wiring.
+        $this->app->tag([ManualAttendanceStrategy::class, QrAttendanceStrategy::class], 'attendance.strategies');
+        $this->app->when(AttendanceRecorder::class)->needs('$strategies')->giveTagged('attendance.strategies');
     }
 
     /**
@@ -54,6 +61,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Registration::class, RegistrationPolicy::class);
         View::composer('registrations.partials.event-panel', EventRegistrationPanelComposer::class);
         View::composer('events.index', EventDirectoryActionsComposer::class);
+
+        // Module 3 - Attendance Management (added by Module 3)
+        Gate::policy(Attendance::class, AttendancePolicy::class);
 
         // $date->campus() returns the stored UTC value in Malaysia Time for display.
         $toCampusTime = function () {
